@@ -202,13 +202,13 @@ export function KanbanBoard({
           return (
             <div
               key={statusColumn.id}
-              className="flex flex-col rounded-2xl border border-border/60 bg-muted/40 p-3.5 shadow-sm transition-colors"
+              className="flex flex-col rounded-xl border border-border/70 bg-muted/30 p-3 shadow-2xs transition-colors"
             >
               {/* Column Header */}
-              <div className="flex items-center justify-between pb-3 px-1 border-b border-border/40 mb-3">
+              <div className="flex items-center justify-between pb-2.5 px-1 border-b border-border/40 mb-2.5">
                 <div className="flex items-center gap-2">
                   <span
-                    className={`w-2.5 h-2.5 rounded-full ${
+                    className={`w-2 h-2 rounded-full ${
                       statusColumn.id === "TODO"
                         ? "bg-sky-500"
                         : statusColumn.id === "IN_PROGRESS"
@@ -218,10 +218,10 @@ export function KanbanBoard({
                         : "bg-emerald-500"
                     }`}
                   />
-                  <h3 className="font-bold text-xs uppercase tracking-wider text-foreground">
+                  <h3 className="font-semibold text-xs uppercase tracking-wider text-foreground">
                     {statusColumn.title}
                   </h3>
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-background text-[11px] font-bold text-muted-foreground shadow-xs">
+                  <span className="flex h-4 min-w-4 px-1 items-center justify-center rounded-md bg-background text-[10px] font-mono tabular-nums font-semibold text-muted-foreground border border-border/60">
                     {columnTasks.length}
                   </span>
                 </div>
@@ -234,10 +234,10 @@ export function KanbanBoard({
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-7 w-7 rounded-lg text-muted-foreground hover:text-foreground"
+                      className="h-6 w-6 rounded-md text-muted-foreground hover:text-foreground"
                       title={`Add task to ${statusColumn.title}`}
                     >
-                      <Plus className="w-4 h-4" />
+                      <Plus className="w-3.5 h-3.5" />
                     </Button>
                   }
                 />
@@ -249,9 +249,9 @@ export function KanbanBoard({
                   <div
                     ref={provided.innerRef}
                     {...provided.droppableProps}
-                    className={`flex flex-col gap-3 min-h-[380px] rounded-xl p-1 transition-colors ${
+                    className={`flex flex-col gap-2.5 min-h-[380px] rounded-lg p-1 transition-colors ${
                       snapshot.isDraggingOver
-                        ? "bg-indigo-500/5 ring-2 ring-indigo-500/20 ring-dashed"
+                        ? "bg-accent/40 ring-1 ring-border ring-dashed"
                         : ""
                     }`}
                   >
@@ -279,8 +279,8 @@ export function KanbanBoard({
                     {provided.placeholder}
 
                     {columnTasks.length === 0 && !snapshot.isDraggingOver && (
-                      <div className="flex flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-border/60 p-6 text-center">
-                        <p className="text-xs text-muted-foreground/70">No tasks</p>
+                      <div className="flex flex-1 flex-col items-center justify-center rounded-lg border border-dashed border-border/60 p-6 text-center">
+                        <p className="text-xs text-muted-foreground">No tasks</p>
                         <CreateTaskDialog
                           projectId={projectId}
                           defaultStatus={statusColumn.id}
@@ -289,9 +289,9 @@ export function KanbanBoard({
                             <Button
                               variant="ghost"
                               size="sm"
-                              className="mt-2 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline p-0 h-auto"
+                              className="mt-1 text-xs font-semibold text-primary hover:underline p-0 h-auto"
                             >
-                              + Add a task
+                              + Add task
                             </Button>
                           }
                         />

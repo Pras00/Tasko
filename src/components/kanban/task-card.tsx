@@ -103,29 +103,29 @@ export function TaskCard({ task, members, isDragging }: TaskCardProps) {
   return (
     <>
       <div
-        className={`group relative rounded-2xl border bg-card p-4 select-none touch-manipulation transition-all duration-150 ${
+        className={`group relative rounded-xl border bg-card p-3.5 select-none touch-manipulation transition-all duration-150 ${
           isDragging
-            ? "border-indigo-500 shadow-2xl shadow-indigo-500/25 ring-2 ring-indigo-500/40 cursor-grabbing bg-card scale-[1.03] rotate-[1deg] z-50"
-            : "border-border/70 hover:border-border hover:shadow-md hover:shadow-black/5 cursor-grab active:cursor-grabbing"
+            ? "border-primary shadow-xl shadow-primary/15 ring-1 ring-primary/40 cursor-grabbing scale-[1.02] rotate-[0.5deg] z-50"
+            : "border-border/70 hover:border-border hover:shadow-xs cursor-grab active:cursor-grabbing"
         }`}
       >
         {/* Card Header: Priority badge & Quick Menu */}
-        <div className="flex items-center justify-between gap-2 mb-2.5">
+        <div className="flex items-center justify-between gap-2 mb-2">
           <Badge
             variant="outline"
-            className={`text-[10px] font-bold px-2 py-0.5 rounded-lg uppercase tracking-wider shrink-0 ${priorityMeta?.badgeClass}`}
+            className={`text-[9px] font-mono font-semibold px-1.5 py-0 rounded-md uppercase tracking-wider shrink-0 ${priorityMeta?.badgeClass}`}
           >
             {priorityMeta?.label}
           </Badge>
 
-          <div className="flex items-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity">
+          <div className="flex items-center gap-1 opacity-60 group-hover:opacity-100 transition-opacity">
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-6 w-6 rounded-md hover:bg-accent/80 text-muted-foreground"
+                    className="h-6 w-6 rounded-md hover:bg-accent text-muted-foreground"
                   />
                 }
               >
@@ -167,7 +167,7 @@ export function TaskCard({ task, members, isDragging }: TaskCardProps) {
         {/* Task Title (Click to open edit modal) */}
         <h4
           onClick={() => setEditOpen(true)}
-          className="text-sm font-semibold text-foreground leading-snug cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
+          className="text-xs sm:text-sm font-semibold text-foreground leading-snug cursor-pointer hover:text-primary transition-colors"
         >
           {task.title}
         </h4>
@@ -180,11 +180,11 @@ export function TaskCard({ task, members, isDragging }: TaskCardProps) {
         )}
 
         {/* Card Footer: Deadline & Assignee */}
-        <div className="mt-3.5 flex items-center justify-between pt-2.5 border-t border-border/40 text-xs text-muted-foreground">
+        <div className="mt-3 flex items-center justify-between pt-2 border-t border-border/40 text-xs text-muted-foreground">
           {/* Deadline */}
           {deadlineDate ? (
             <div
-              className={`flex items-center gap-1.5 px-2 py-0.5 rounded-lg text-[11px] font-medium ${
+              className={`flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-mono tabular-nums font-medium ${
                 isOverdue
                   ? "bg-rose-500/10 text-rose-600 dark:text-rose-400 font-semibold"
                   : isDueSoon
@@ -208,15 +208,15 @@ export function TaskCard({ task, members, isDragging }: TaskCardProps) {
           {/* Assignee Avatar */}
           {task.assignee ? (
             <div className="flex items-center gap-1.5" title={`Assigned to: ${task.assignee.name || task.assignee.email}`}>
-              <Avatar className="h-6 w-6 rounded-lg ring-1 ring-border">
+              <Avatar className="h-5 w-5 rounded-md ring-1 ring-border/60">
                 <AvatarImage src={task.assignee.image || ""} />
-                <AvatarFallback className="bg-indigo-600/15 text-indigo-600 dark:text-indigo-400 text-[10px] font-bold rounded-lg">
+                <AvatarFallback className="bg-primary/10 text-primary text-[9px] font-bold rounded-md font-mono">
                   {assigneeInitials}
                 </AvatarFallback>
               </Avatar>
             </div>
           ) : (
-            <span className="text-[11px] text-muted-foreground/60 italic">Unassigned</span>
+            <span className="text-[10px] text-muted-foreground/60 italic font-mono">Unassigned</span>
           )}
         </div>
       </div>

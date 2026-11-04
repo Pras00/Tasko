@@ -11,26 +11,26 @@ export default async function SettingsPage() {
   const user = session?.user
 
   return (
-    <div className="space-y-6 max-w-3xl">
+    <div className="space-y-6 max-w-3xl pb-12">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-black tracking-tight">Settings</h1>
+        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">Settings</h1>
         <p className="text-sm text-muted-foreground mt-1">
           Manage your account profile, appearance, and active session.
         </p>
       </div>
 
       {/* User Account Profile */}
-      <Card className="rounded-2xl border-border/60 bg-card/60 backdrop-blur-sm">
-        <CardHeader className="pb-4">
+      <Card className="rounded-xl border-border/70 bg-card/80 shadow-xs">
+        <CardHeader className="pb-3 px-5 pt-5">
           <div className="flex items-center gap-2">
-            <User className="w-4 h-4 text-indigo-500" />
-            <CardTitle className="text-base">User Profile</CardTitle>
+            <User className="w-4 h-4 text-primary" />
+            <CardTitle className="text-sm font-semibold">User Profile</CardTitle>
           </div>
           <CardDescription className="text-xs">
             Your personal details associated with your Tasko account.
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="px-5 pb-5">
           <ProfileEditor
             initialName={user?.name}
             email={user?.email}
@@ -41,20 +41,20 @@ export default async function SettingsPage() {
       </Card>
 
       {/* Appearance Settings */}
-      <Card className="rounded-2xl border-border/60 bg-card/60 backdrop-blur-sm">
-        <CardHeader className="pb-4">
+      <Card className="rounded-xl border-border/70 bg-card/80 shadow-xs">
+        <CardHeader className="pb-3 px-5 pt-5">
           <div className="flex items-center gap-2">
-            <Palette className="w-4 h-4 text-violet-500" />
-            <CardTitle className="text-base">Appearance</CardTitle>
+            <Palette className="w-4 h-4 text-primary" />
+            <CardTitle className="text-sm font-semibold">Appearance</CardTitle>
           </div>
           <CardDescription className="text-xs">
             Customize the look and feel of your Tasko experience.
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex items-center justify-between py-2">
+        <CardContent className="space-y-4 px-5 pb-5">
+          <div className="flex items-center justify-between py-1">
             <div>
-              <Label className="text-sm font-medium">Theme Mode</Label>
+              <Label className="text-xs font-semibold">Theme Mode</Label>
               <p className="text-xs text-muted-foreground">Switch between Light, Dark, or System theme</p>
             </div>
             <ThemeToggle />
@@ -63,18 +63,18 @@ export default async function SettingsPage() {
       </Card>
 
       {/* Security & Session */}
-      <Card className="rounded-2xl border-border/60 bg-card/60 backdrop-blur-sm">
-        <CardHeader className="pb-4">
+      <Card className="rounded-xl border-border/70 bg-card/80 shadow-xs">
+        <CardHeader className="pb-3 px-5 pt-5">
           <div className="flex items-center gap-2">
             <Shield className="w-4 h-4 text-rose-500" />
-            <CardTitle className="text-base">Session & Security</CardTitle>
+            <CardTitle className="text-sm font-semibold">Session & Security</CardTitle>
           </div>
           <CardDescription className="text-xs">
             End your current active session across this device.
           </CardDescription>
         </CardHeader>
-        <CardContent className="pt-2">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-4 rounded-xl border border-rose-500/20 bg-rose-500/5">
+        <CardContent className="px-5 pb-5">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-3.5 rounded-lg border border-rose-500/20 bg-rose-500/5">
             <div>
               <h4 className="text-xs font-semibold text-foreground">Sign Out</h4>
               <p className="text-xs text-muted-foreground mt-0.5">

@@ -5,7 +5,7 @@ import Link from "next/link"
 import { Logo } from "@/components/logo"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { Button } from "@/components/ui/button"
-import { LayoutDashboard, FolderKanban, Sparkles, ArrowRight } from "lucide-react"
+import { LayoutDashboard, FolderKanban, Layers, ArrowRight } from "lucide-react"
 import { useSession } from "next-auth/react"
 import { UserNav } from "@/components/layout/user-nav"
 
@@ -38,9 +38,9 @@ export function Header() {
           </Link>
           <a
             href="#features"
-            className="flex items-center gap-1.5 transition-colors hover:text-foreground hover:text-indigo-600 dark:hover:text-indigo-400"
+            className="flex items-center gap-1.5 transition-colors hover:text-foreground hover:text-primary"
           >
-            <Sparkles className="w-4 h-4" />
+            <Layers className="w-4 h-4" />
             <span>Features</span>
           </a>
         </nav>

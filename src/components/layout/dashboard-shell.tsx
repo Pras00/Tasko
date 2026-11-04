@@ -1,24 +1,26 @@
 "use client"
 
 import * as React from "react"
-import { Sidebar } from "@/components/layout/sidebar"
+import { Sidebar, SidebarProject } from "@/components/layout/sidebar"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { Button } from "@/components/ui/button"
 import { Menu, X } from "lucide-react"
 import { UserNav } from "@/components/layout/user-nav"
+import { CommandSearch } from "@/components/layout/command-search"
 
 interface DashboardShellProps {
   children: React.ReactNode
+  projects?: SidebarProject[]
 }
 
-export function DashboardShell({ children }: DashboardShellProps) {
+export function DashboardShell({ children, projects = [] }: DashboardShellProps) {
   const [mobileOpen, setMobileOpen] = React.useState(false)
 
   return (
     <div className="flex min-h-screen bg-background text-foreground">
       {/* Desktop Sidebar */}
       <div className="hidden lg:block w-64 shrink-0">
-        <Sidebar className="fixed inset-y-0 left-0 z-30" />
+        <Sidebar projects={projects} className="fixed inset-y-0 left-0 z-30" />
       </div>
 
       {/* Mobile Drawer Backdrop */}
@@ -46,14 +48,18 @@ export function DashboardShell({ children }: DashboardShellProps) {
               <X className="w-5 h-5" />
             </Button>
           </div>
-          <Sidebar onNavigate={() => setMobileOpen(false)} className="border-none w-full" />
+          <Sidebar
+            projects={projects}
+            onNavigate={() => setMobileOpen(false)}
+            className="border-none w-full"
+          />
         </div>
       </div>
 
       {/* Main Content Area */}
       <div className="flex flex-1 flex-col min-w-0">
-        {/* Top App Bar */}
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-border/40 bg-background/80 px-4 sm:px-6 backdrop-blur-md">
+        {/* Top App Bar with Command Search */}
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-border/40 bg-background/80 px-4 sm:px-6 backdrop-blur-md gap-4">
           <div className="flex items-center gap-3">
             {/* Mobile Hamburger */}
             <Button
@@ -64,6 +70,9 @@ export function DashboardShell({ children }: DashboardShellProps) {
             >
               <Menu className="w-5 h-5" />
             </Button>
+
+            {/* Quick Command Search Bar (Linear / Raycast Style) */}
+            <CommandSearch projects={projects} />
           </div>
 
           {/* Right Action Icons */}
