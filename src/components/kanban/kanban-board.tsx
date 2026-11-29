@@ -7,8 +7,8 @@ import {
   Draggable,
   DropResult,
 } from "@hello-pangea/dnd"
-import { TaskStatus, TaskPriority } from "@prisma/client"
-import { TASK_STATUSES } from "@/lib/constants"
+import type { ProjectMemberWithUser, TaskItem, TaskPriority } from "@/types"
+import { isTaskStatus, TASK_STATUSES } from "@/lib/constants"
 import { TaskCard } from "@/components/kanban/task-card"
 import { CreateTaskDialog } from "@/components/kanban/create-task-dialog"
 import { updateTaskStatusAndOrder } from "@/actions/task-actions"
@@ -17,38 +17,12 @@ import { Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useMounted } from "@/hooks/use-mounted"
 
-interface TaskType {
-  id: string
-  projectId: string
-  title: string
-  description?: string | null
-  status: TaskStatus
-  priority: TaskPriority
-  assigneeId?: string | null
-  assignee?: { id: string; name: string | null; email: string; image?: string | null } | null
-  createdById: string
-  creator?: { id: string; name: string | null; email: string } | null
-  deadline?: Date | string | null
-  order: number
-  createdAt: Date | string
-  updatedAt: Date | string
-}
-
 interface KanbanBoardProps {
   projectId: string
-  initialTasks: TaskType[]
-  members: Array<{
-    id: string
-    userId: string
-    user: {
-      id: string
-      name: string | null
-      email: string
-      image?: string | null
-    }
-  }>
+  initialTasks: TaskItem[]
+  members: ProjectMemberWithUser[]
   filterQuery?: string
-  filterPriority?: string
+  filterPriority?: TaskPriority | "ALL"
   filterAssignee?: string
 }
 
@@ -60,8 +34,8 @@ export function KanbanBoard({
   filterPriority = "ALL",
   filterAssignee = "ALL",
 }: KanbanBoardProps) {
-  const [tasks, setTasks] = React.useState<TaskType[]>(initialTasks)
-  const [prevInitialTasks, setPrevInitialTasks] = React.useState<TaskType[]>(initialTasks)
+  const [tasks, setTasks] = React.useState<TaskItem[]>(initialTasks)
+  const [prevInitialTasks, setPrevInitialTasks] = React.useState<TaskItem[]>(initialTasks)
   const isMounted = useMounted()
 
   // Sync state when initialTasks prop changes from server
@@ -119,7 +93,8 @@ export function KanbanBoard({
       return
     }
 
-    const destStatus = destination.droppableId as TaskStatus
+    if (!isTaskStatus(destination.droppableId)) return
+    const destStatus = destination.droppableId
 
     // Clone tasks for optimistic update
     const previousTasks = [...tasks]
@@ -177,7 +152,7 @@ export function KanbanBoard({
         {TASK_STATUSES.map((status) => (
           <div
             key={status.id}
-            className="rounded-2xl border border-border/60 bg-accent/20 p-4 min-h-[450px]"
+            className="rounded-2xl border border-border/60 bg-accent/20 p-4 min-h-112"
           >
             <div className="flex items-center justify-between mb-4">
               <span className="font-bold text-sm">{status.title}</span>
@@ -207,21 +182,11 @@ export function KanbanBoard({
               {/* Column Header */}
               <div className="flex items-center justify-between pb-2.5 px-1 border-b border-border/40 mb-2.5">
                 <div className="flex items-center gap-2">
-                  <span
-                    className={`w-2 h-2 rounded-full ${
-                      statusColumn.id === "TODO"
-                        ? "bg-sky-500"
-                        : statusColumn.id === "IN_PROGRESS"
-                        ? "bg-amber-500"
-                        : statusColumn.id === "IN_REVIEW"
-                        ? "bg-violet-500"
-                        : "bg-emerald-500"
-                    }`}
-                  />
+                  <span className={`w-2 h-2 rounded-full ${statusColumn.dotClass}`} />
                   <h3 className="font-semibold text-xs uppercase tracking-wider text-foreground">
                     {statusColumn.title}
                   </h3>
-                  <span className="flex h-4 min-w-4 px-1 items-center justify-center rounded-md bg-background text-[10px] font-mono tabular-nums font-semibold text-muted-foreground border border-border/60">
+                  <span className="flex h-4 min-w-4 px-1 items-center justify-center rounded-md bg-background text-micro font-mono tabular-nums font-semibold text-muted-foreground border border-border/60">
                     {columnTasks.length}
                   </span>
                 </div>
@@ -249,7 +214,7 @@ export function KanbanBoard({
                   <div
                     ref={provided.innerRef}
                     {...provided.droppableProps}
-                    className={`flex flex-col gap-2.5 min-h-[380px] rounded-lg p-1 transition-colors ${
+                    className={`flex flex-col gap-2.5 min-h-96 rounded-lg p-1 transition-colors ${
                       snapshot.isDraggingOver
                         ? "bg-accent/40 ring-1 ring-border ring-dashed"
                         : ""

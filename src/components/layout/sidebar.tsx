@@ -11,16 +11,11 @@ import {
 } from "lucide-react"
 import { Logo } from "@/components/logo"
 import { cn } from "@/lib/utils"
-
-export interface SidebarProject {
-  id: string
-  name: string
-  progressPercent?: number
-}
+import type { NavProject } from "@/types"
 
 interface SidebarProps {
   className?: string
-  projects?: SidebarProject[]
+  projects?: NavProject[]
   onNavigate?: () => void
 }
 
@@ -61,7 +56,7 @@ export function Sidebar({ className = "", projects = [], onNavigate }: SidebarPr
 
       {/* Main Navigation */}
       <div className="space-y-1">
-        <div className="px-3 py-1.5 text-[10px] font-semibold font-mono uppercase tracking-wider text-muted-foreground/70">
+        <div className="px-3 py-1.5 text-micro font-semibold font-mono uppercase tracking-wider text-muted-foreground/70">
           Menu
         </div>
         {navItems.map((item) => {
@@ -97,12 +92,12 @@ export function Sidebar({ className = "", projects = [], onNavigate }: SidebarPr
       {/* Recent Boards Subsection (Direct 1-Click Board Switcher) */}
       {projects.length > 0 && (
         <div className="mt-5 space-y-1">
-          <div className="px-3 py-1.5 text-[10px] font-semibold font-mono uppercase tracking-wider text-muted-foreground/70 flex items-center justify-between">
+          <div className="px-3 py-1.5 text-micro font-semibold font-mono uppercase tracking-wider text-muted-foreground/70 flex items-center justify-between">
             <span>Recent Boards</span>
             <Link
               href="/projects"
               onClick={onNavigate}
-              className="text-[10px] lowercase text-muted-foreground hover:text-foreground font-sans transition-colors"
+              className="text-micro lowercase text-muted-foreground hover:text-foreground font-sans transition-colors"
             >
               see all
             </Link>
@@ -135,7 +130,7 @@ export function Sidebar({ className = "", projects = [], onNavigate }: SidebarPr
                     <span className="truncate">{project.name}</span>
                   </div>
                   {project.progressPercent !== undefined && (
-                    <span className="text-[10px] font-mono text-muted-foreground/60 shrink-0">
+                    <span className="text-micro font-mono text-muted-foreground/60 shrink-0">
                       {project.progressPercent}%
                     </span>
                   )}
@@ -148,7 +143,7 @@ export function Sidebar({ className = "", projects = [], onNavigate }: SidebarPr
 
       {/* Workspace Status Pill */}
       <div className="mt-auto pt-4">
-        <div className="flex items-center justify-between px-3 py-2 rounded-xl border border-border/60 bg-muted/20 text-[11px] text-muted-foreground">
+        <div className="flex items-center justify-between px-3 py-2 rounded-xl border border-border/60 bg-muted/20 text-2xs text-muted-foreground">
           <div className="flex items-center gap-2 min-w-0">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 shrink-0" />
             <span className="truncate font-medium text-foreground">All systems operational</span>

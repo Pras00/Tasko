@@ -1,34 +1,27 @@
 "use server"
 
-import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
-import { addMemberSchema, AddMemberInput } from "@/lib/validations/member"
+import { requireProjectAccess } from "@/lib/authz"
+import {
+  addMemberSchema,
+  updateRoleSchema,
+  type AddMemberInput,
+} from "@/lib/validations/member"
 import { revalidatePath } from "next/cache"
-import { ProjectRole } from "@prisma/client"
+import type { ActionResult, AssignableProjectRole } from "@/types"
 
-export async function addProjectMember(projectId: string, input: AddMemberInput) {
-  const session = await auth()
-  if (!session?.user?.id) {
-    return { success: false, message: "Unauthorized" }
+export async function addProjectMember(
+  projectId: string,
+  input: AddMemberInput
+): Promise<ActionResult> {
+  const access = await requireProjectAccess(projectId, ["OWNER", "ADMIN"])
+  if (!access) {
+    return {
+      success: false,
+      message: "Only project Owner or Admin can add members",
+    }
   }
 
-  const userId = session.user.id
-
-  // 1. Verify caller has OWNER or ADMIN role
-  const callerMember = await prisma.projectMember.findUnique({
-    where: {
-      projectId_userId: { projectId, userId },
-    },
-  })
-
-  if (
-    !callerMember ||
-    (callerMember.role !== ProjectRole.OWNER && callerMember.role !== ProjectRole.ADMIN)
-  ) {
-    return { success: false, message: "Only Owner or Admin can add members to this project" }
-  }
-
-  // 2. Validate input
   const validation = addMemberSchema.safeParse(input)
   if (!validation.success) {
     return {
@@ -38,100 +31,102 @@ export async function addProjectMember(projectId: string, input: AddMemberInput)
   }
 
   const { email, role } = validation.data
-  const normalizedEmail = email.toLowerCase().trim()
+  const normalizedEmail = email.toLowerCase()
 
-  // 3. Find target user by email
   const targetUser = await prisma.user.findUnique({
     where: { email: normalizedEmail },
+    select: { id: true },
   })
 
+  // Generic error prevents user enumeration & profile scraping
   if (!targetUser) {
     return {
       success: false,
-      message: `No user found with email "${normalizedEmail}". Please ask them to register first.`,
+      message: "Unable to add this email. Ensure the user has an active Tasko account.",
     }
   }
 
-  // 4. Check if already a member
   const existingMembership = await prisma.projectMember.findUnique({
     where: {
       projectId_userId: { projectId, userId: targetUser.id },
     },
+    select: { id: true },
   })
 
   if (existingMembership) {
-    return { success: false, message: "User is already a member of this project" }
+    return {
+      success: false,
+      message: "Unable to add this email. Ensure the user is not already a member.",
+    }
   }
 
   try {
-    const member = await prisma.projectMember.create({
+    await prisma.projectMember.create({
       data: {
         projectId,
         userId: targetUser.id,
-        role: role as ProjectRole,
-      },
-      include: {
-        user: {
-          select: { id: true, name: true, email: true, image: true },
-        },
+        role,
       },
     })
 
     revalidatePath(`/projects/${projectId}`)
-    return { success: true, message: "Member added successfully", member }
+    return { success: true, message: "Member added successfully" }
   } catch (error) {
     console.error("Add member error:", error)
     return { success: false, message: "Failed to add member" }
   }
 }
 
-export async function removeProjectMember(projectId: string, targetUserId: string) {
-  const session = await auth()
-  if (!session?.user?.id) {
-    return { success: false, message: "Unauthorized" }
+export async function removeProjectMember(
+  projectId: string,
+  targetUserId: string
+): Promise<ActionResult> {
+  const access = await requireProjectAccess(projectId, ["OWNER", "ADMIN"])
+  if (!access) {
+    return {
+      success: false,
+      message: "Not found or unauthorized",
+    }
   }
 
-  const userId = session.user.id
-
-  const project = await prisma.project.findUnique({
-    where: { id: projectId },
-  })
-
-  if (!project) {
-    return { success: false, message: "Project not found" }
+  if (access.ownerId === targetUserId) {
+    return {
+      success: false,
+      message: "Project owner cannot be removed from the project",
+    }
   }
 
-  // Project owner cannot be removed!
-  if (project.ownerId === targetUserId) {
-    return { success: false, message: "Project owner cannot be removed from the project" }
-  }
-
-  // Check caller role
-  const callerMember = await prisma.projectMember.findUnique({
+  const targetMember = await prisma.projectMember.findUnique({
     where: {
-      projectId_userId: { projectId, userId },
+      projectId_userId: { projectId, userId: targetUserId },
     },
+    select: { role: true },
   })
 
-  if (
-    !callerMember ||
-    (callerMember.role !== ProjectRole.OWNER && callerMember.role !== ProjectRole.ADMIN)
-  ) {
-    return { success: false, message: "Only Owner or Admin can remove members" }
+  if (!targetMember) {
+    return { success: false, message: "Member not found in this project" }
+  }
+
+  // Prevent peer ADMINs from removing other ADMINs
+  if (access.role === "ADMIN" && targetMember.role !== "MEMBER") {
+    return {
+      success: false,
+      message: "Only the project Owner can remove Admin members",
+    }
   }
 
   try {
-    // Unassign tasks from this user in this project
-    await prisma.task.updateMany({
-      where: { projectId, assigneeId: targetUserId },
-      data: { assigneeId: null },
-    })
-
-    await prisma.projectMember.delete({
-      where: {
-        projectId_userId: { projectId, userId: targetUserId },
-      },
-    })
+    await prisma.$transaction([
+      prisma.task.updateMany({
+        where: { projectId, assigneeId: targetUserId },
+        data: { assigneeId: null },
+      }),
+      prisma.projectMember.delete({
+        where: {
+          projectId_userId: { projectId, userId: targetUserId },
+        },
+      }),
+    ])
 
     revalidatePath(`/projects/${projectId}`)
     return { success: true, message: "Member removed from project" }
@@ -144,30 +139,29 @@ export async function removeProjectMember(projectId: string, targetUserId: strin
 export async function updateProjectMemberRole(
   projectId: string,
   targetUserId: string,
-  newRole: ProjectRole
-) {
-  const session = await auth()
-  if (!session?.user?.id) {
-    return { success: false, message: "Unauthorized" }
+  newRole: AssignableProjectRole
+): Promise<ActionResult> {
+  const access = await requireProjectAccess(projectId, ["OWNER"])
+  if (!access) {
+    return {
+      success: false,
+      message: "Not found or unauthorized",
+    }
   }
 
-  const userId = session.user.id
-
-  const project = await prisma.project.findUnique({
-    where: { id: projectId },
-  })
-
-  if (!project) {
-    return { success: false, message: "Project not found" }
+  if (access.ownerId === targetUserId) {
+    return {
+      success: false,
+      message: "Cannot change the project owner's role",
+    }
   }
 
-  // Only project OWNER can change roles!
-  if (project.ownerId !== userId) {
-    return { success: false, message: "Only the project Owner can modify member roles" }
-  }
-
-  if (project.ownerId === targetUserId) {
-    return { success: false, message: "Cannot change the project owner's role" }
+  const validation = updateRoleSchema.safeParse({ role: newRole })
+  if (!validation.success) {
+    return {
+      success: false,
+      message: "Invalid role specified",
+    }
   }
 
   try {
@@ -175,7 +169,7 @@ export async function updateProjectMemberRole(
       where: {
         projectId_userId: { projectId, userId: targetUserId },
       },
-      data: { role: newRole },
+      data: { role: validation.data.role },
     })
 
     revalidatePath(`/projects/${projectId}`)

@@ -35,7 +35,7 @@ export default function KanbanLoading() {
       {/* 4 Columns Skeleton */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
         {[1, 2, 3, 4].map((col) => (
-          <div key={col} className="rounded-2xl border border-border/50 bg-muted/20 p-4 min-h-[420px] space-y-3">
+          <div key={col} className="rounded-2xl border border-border/50 bg-muted/20 p-4 min-h-105 space-y-3">
             <div className="flex justify-between items-center pb-2 border-b border-border/40">
               <Skeleton className="h-4 w-20 rounded" />
               <Skeleton className="h-5 w-5 rounded-full" />

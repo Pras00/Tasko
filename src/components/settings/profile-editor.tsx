@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { UserPen } from "lucide-react"
 import { EditProfileDialog } from "@/components/settings/edit-profile-dialog"
+import { getInitials } from "@/lib/utils"
 
 interface ProfileEditorProps {
   initialName?: string | null
@@ -19,7 +20,7 @@ export function ProfileEditor({
   initialName = "",
   email = "",
   image = "",
-  role = "MEMBER",
+  role = "USER",
 }: ProfileEditorProps) {
   const { data: session } = useSession()
   const [open, setOpen] = React.useState(false)
@@ -28,14 +29,8 @@ export function ProfileEditor({
   const currentName = session?.user?.name || initialName || "Demo User"
   const userEmail = session?.user?.email || email || "demo@tasko.dev"
   const userImage = session?.user?.image || image || ""
-  const userRole = (session?.user as { role?: string })?.role || role || "MEMBER"
-
-  const initials = currentName
-    .split(" ")
-    .map((n) => n[0])
-    .join("")
-    .toUpperCase()
-    .slice(0, 2) || "TK"
+  const userRole = session?.user?.role || role || "USER"
+  const initials = getInitials(currentName, "TK")
 
   return (
     <>
@@ -52,7 +47,7 @@ export function ProfileEditor({
               <h3 className="font-bold text-sm text-foreground truncate">{currentName}</h3>
               <Badge
                 variant="outline"
-                className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20 uppercase shrink-0"
+                className="text-micro font-bold px-2 py-0.5 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20 uppercase shrink-0"
               >
                 {userRole}
               </Badge>

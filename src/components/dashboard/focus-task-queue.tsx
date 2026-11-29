@@ -16,16 +16,7 @@ import {
 } from "lucide-react"
 import { updateTask } from "@/actions/task-actions"
 import { TASK_PRIORITIES } from "@/lib/constants"
-
-export interface FocusTaskItem {
-  id: string
-  projectId: string
-  title: string
-  status: string
-  priority: string
-  deadline: Date | null
-  projectName: string
-}
+import type { FocusTaskItem } from "@/types"
 
 interface FocusTaskQueueProps {
   initialTasks: FocusTaskItem[]
@@ -78,7 +69,7 @@ export function FocusTaskQueue({ initialTasks }: FocusTaskQueueProps) {
         {tasks.length > 0 && (
           <Badge
             variant="outline"
-            className="text-[10px] font-mono px-2 py-0.5 rounded-full border-amber-500/30 text-amber-600 dark:text-amber-400 bg-amber-500/10 font-semibold"
+            className="text-micro font-mono px-2 py-0.5 rounded-full border-amber-500/30 text-amber-600 dark:text-amber-400 bg-amber-500/10 font-semibold"
           >
             {tasks.length} pending
           </Badge>
@@ -109,7 +100,7 @@ export function FocusTaskQueue({ initialTasks }: FocusTaskQueueProps) {
                   {isCompleting ? (
                     <Loader2 className="w-3 h-3 text-primary animate-spin" />
                   ) : (
-                    <Check className="w-3 h-3 stroke-[2.5]" />
+                    <Check className="w-3 h-3" strokeWidth={2.5} />
                   )}
                 </button>
 
@@ -118,13 +109,13 @@ export function FocusTaskQueue({ initialTasks }: FocusTaskQueueProps) {
                   <div className="flex items-center justify-between gap-2">
                     <Link
                       href={`/projects/${task.projectId}`}
-                      className="text-[10px] font-mono text-muted-foreground hover:text-foreground transition-colors truncate"
+                      className="text-micro font-mono text-muted-foreground hover:text-foreground transition-colors truncate"
                     >
                       {task.projectName}
                     </Link>
                     <Badge
                       variant="outline"
-                      className={`text-[9px] font-mono px-1.5 py-0 rounded font-semibold ${priorityMeta?.badgeClass}`}
+                      className={`text-nano font-mono px-1.5 py-0 rounded font-semibold ${priorityMeta?.badgeClass}`}
                     >
                       {task.priority}
                     </Badge>
@@ -138,7 +129,7 @@ export function FocusTaskQueue({ initialTasks }: FocusTaskQueueProps) {
                   </Link>
 
                   {task.deadline && (
-                    <div className="flex items-center gap-1.5 text-[10px] font-mono tabular-nums pt-0.5">
+                    <div className="flex items-center gap-1.5 text-micro font-mono tabular-nums pt-0.5">
                       <Calendar className="w-3 h-3 text-muted-foreground" />
                       <span
                         className={
@@ -175,7 +166,7 @@ export function FocusTaskQueue({ initialTasks }: FocusTaskQueueProps) {
             </div>
             <div className="space-y-0.5">
               <h5 className="text-xs font-bold text-foreground">All caught up!</h5>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-2xs text-muted-foreground">
                 No urgent or overdue tasks in your active projects.
               </p>
             </div>

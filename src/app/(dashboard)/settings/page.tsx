@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { Label } from "@/components/ui/label"
@@ -8,7 +9,10 @@ import { User, Shield, Palette } from "lucide-react"
 
 export default async function SettingsPage() {
   const session = await auth()
-  const user = session?.user
+  if (!session?.user?.id) {
+    redirect("/login")
+  }
+  const user = session.user
 
   return (
     <div className="space-y-6 max-w-3xl pb-12">
@@ -32,10 +36,10 @@ export default async function SettingsPage() {
         </CardHeader>
         <CardContent className="px-5 pb-5">
           <ProfileEditor
-            initialName={user?.name}
-            email={user?.email}
-            image={user?.image}
-            role={(user as { role?: string })?.role}
+            initialName={user.name}
+            email={user.email}
+            image={user.image}
+            role={user.role}
           />
         </CardContent>
       </Card>

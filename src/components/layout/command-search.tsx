@@ -19,15 +19,10 @@ import {
   Kanban,
 } from "lucide-react"
 
-export interface CommandProject {
-  id: string
-  name: string
-  progressPercent?: number
-  tasksCount?: number
-}
+import type { NavProject } from "@/types"
 
 interface CommandSearchProps {
-  projects?: CommandProject[]
+  projects?: NavProject[]
 }
 
 export function CommandSearch({ projects = [] }: CommandSearchProps) {
@@ -37,7 +32,15 @@ export function CommandSearch({ projects = [] }: CommandSearchProps) {
 
   React.useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.key === "k" && (e.metaKey || e.ctrlKey)) || (e.key === "/" && document.activeElement?.tagName !== "INPUT")) {
+      const target = document.activeElement
+      const isEditable =
+        target instanceof HTMLElement &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+
+      if ((e.key === "k" && (e.metaKey || e.ctrlKey)) || (e.key === "/" && !isEditable)) {
         e.preventDefault()
         setOpen((prev) => !prev)
       }
@@ -70,7 +73,7 @@ export function CommandSearch({ projects = [] }: CommandSearchProps) {
           <span className="truncate">Search or jump to...</span>
         </div>
         <div className="hidden sm:flex items-center gap-0.5">
-          <kbd className="pointer-events-none inline-flex h-5 select-none items-center rounded border border-border/80 bg-background px-1.5 font-mono text-[10px] text-muted-foreground font-semibold">
+          <kbd className="pointer-events-none inline-flex h-5 select-none items-center rounded border border-border/80 bg-background px-1.5 font-mono text-micro text-muted-foreground font-semibold">
             Ctrl K
           </kbd>
         </div>
@@ -97,7 +100,7 @@ export function CommandSearch({ projects = [] }: CommandSearchProps) {
           <div className="max-h-80 overflow-y-auto p-2 space-y-3">
             {/* Navigation Group */}
             <div>
-              <div className="px-2 py-1 text-[10px] font-semibold font-mono uppercase tracking-wider text-muted-foreground/70">
+              <div className="px-2 py-1 text-micro font-semibold font-mono uppercase tracking-wider text-muted-foreground/70">
                 Navigation
               </div>
               <div className="space-y-0.5">
@@ -142,9 +145,9 @@ export function CommandSearch({ projects = [] }: CommandSearchProps) {
             {/* Quick Project Jump */}
             {filteredProjects.length > 0 && (
               <div>
-                <div className="px-2 py-1 text-[10px] font-semibold font-mono uppercase tracking-wider text-muted-foreground/70 flex items-center justify-between">
+                <div className="px-2 py-1 text-micro font-semibold font-mono uppercase tracking-wider text-muted-foreground/70 flex items-center justify-between">
                   <span>Projects</span>
-                  <span className="text-[10px] font-normal">{filteredProjects.length} found</span>
+                  <span className="text-micro font-normal">{filteredProjects.length} found</span>
                 </div>
                 <div className="space-y-0.5">
                   {filteredProjects.map((project) => (
@@ -160,7 +163,7 @@ export function CommandSearch({ projects = [] }: CommandSearchProps) {
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
                         {project.progressPercent !== undefined && (
-                          <span className="font-mono text-[10px] text-muted-foreground">
+                          <span className="font-mono text-micro text-muted-foreground">
                             {project.progressPercent}%
                           </span>
                         )}
@@ -174,10 +177,10 @@ export function CommandSearch({ projects = [] }: CommandSearchProps) {
           </div>
 
           {/* Palette Footer */}
-          <div className="p-2.5 bg-muted/40 border-t border-border/60 flex items-center justify-between text-[11px] font-mono text-muted-foreground">
+          <div className="p-2.5 bg-muted/40 border-t border-border/60 flex items-center justify-between text-2xs font-mono text-muted-foreground">
             <div className="flex items-center gap-1.5">
               <span>Navigation tip:</span>
-              <kbd className="px-1 py-0.5 rounded bg-background border border-border/70 text-[9px]">ESC</kbd>
+              <kbd className="px-1 py-0.5 rounded bg-background border border-border/70 text-nano">ESC</kbd>
               <span>to exit</span>
             </div>
             <button

@@ -24,6 +24,7 @@ import {
 } from "lucide-react"
 import { toast } from "sonner"
 import { EditProfileDialog } from "@/components/settings/edit-profile-dialog"
+import { getInitials } from "@/lib/utils"
 
 export function UserNav() {
   const { data: session } = useSession()
@@ -32,15 +33,7 @@ export function UserNav() {
   const [editProfileOpen, setEditProfileOpen] = React.useState(false)
 
   const user = session?.user
-
-  const initials = user?.name
-    ? user.name
-        .split(" ")
-        .map((n) => n[0])
-        .join("")
-        .toUpperCase()
-        .slice(0, 2)
-    : "TK"
+  const initials = getInitials(user?.name, "TK")
 
   const handleSignOut = async () => {
     try {
@@ -89,17 +82,17 @@ export function UserNav() {
             </Avatar>
             <div className="flex flex-col min-w-0 space-y-0.5">
               <div className="flex items-center gap-1.5">
-                <span className="text-xs font-bold leading-none text-foreground truncate max-w-[120px]">
+                <span className="text-xs font-bold leading-none text-foreground truncate max-w-30">
                   {user?.name || "Demo User"}
                 </span>
                 <Badge
                   variant="outline"
-                  className="text-[9px] font-semibold px-1.5 py-0 rounded-md bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20 uppercase"
+                  className="text-nano font-semibold px-1.5 py-0 rounded-md bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20 uppercase"
                 >
-                  {(user as { role?: string })?.role || "Member"}
+                  {user?.role || "USER"}
                 </Badge>
               </div>
-              <p className="text-[11px] leading-tight text-muted-foreground truncate">
+              <p className="text-2xs leading-tight text-muted-foreground truncate">
                 {user?.email || "demo@tasko.dev"}
               </p>
             </div>

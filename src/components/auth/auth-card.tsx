@@ -3,13 +3,17 @@
 import * as React from "react"
 import { useRouter, useSearchParams, usePathname } from "next/navigation"
 import { signIn } from "next-auth/react"
-import { motion, AnimatePresence } from "framer-motion"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { toast } from "sonner"
 import { Loader2, Mail, Lock, Eye, EyeOff, User, KeyRound } from "lucide-react"
 import { registerUser } from "@/actions/auth-actions"
+import { sanitizeCallbackUrl } from "@/lib/utils"
+
+const DEMO_LOGIN_ENABLED =
+  process.env.NEXT_PUBLIC_ENABLE_DEMO_LOGIN === "true" ||
+  process.env.NODE_ENV !== "production"
 
 interface AuthCardProps {
   initialMode?: "login" | "register"
@@ -19,7 +23,7 @@ export function AuthCard({ initialMode = "login" }: AuthCardProps) {
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
-  const callbackUrl = searchParams.get("callbackUrl") || "/dashboard"
+  const callbackUrl = sanitizeCallbackUrl(searchParams.get("callbackUrl"))
 
   const isRegisterPath = pathname.includes("/register")
   const [userMode, setUserMode] = React.useState<"login" | "register" | null>(null)
@@ -93,8 +97,8 @@ export function AuthCard({ initialMode = "login" }: AuthCardProps) {
         return
       }
 
-      if (password.length < 6) {
-        toast.error("Password must be at least 6 characters long")
+      if (password.length < 8) {
+        toast.error("Password must be at least 8 characters long")
         return
       }
 
@@ -134,11 +138,7 @@ export function AuthCard({ initialMode = "login" }: AuthCardProps) {
   }
 
   return (
-    <motion.div
-      layout
-      transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-      className="w-full max-w-sm mx-auto space-y-3 sm:space-y-3.5"
-    >
+    <div className="w-full max-w-sm mx-auto space-y-3 sm:space-y-3.5">
       {/* Heading & Subtitle */}
       <div className="text-center space-y-1">
         <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
@@ -149,83 +149,58 @@ export function AuthCard({ initialMode = "login" }: AuthCardProps) {
         </p>
       </div>
 
-      {/* Segmented Pill Switcher with Fluid Sliding Background (Seamless, no outer card) */}
-      <div className="relative flex p-1 bg-muted/60 dark:bg-muted/30 border border-border/70 rounded-2xl max-w-[280px] mx-auto w-full shadow-2xs">
+      {/* Segmented Pill Switcher */}
+      <div className="relative flex p-1 bg-muted/60 dark:bg-muted/30 border border-border/70 rounded-2xl max-w-70 mx-auto w-full shadow-2xs">
         <button
           type="button"
           onClick={() => switchMode("login")}
-          className={`relative z-10 flex-1 py-1.5 text-center text-xs font-medium transition-colors cursor-pointer select-none ${
+          className={`relative z-10 flex-1 py-1.5 text-center text-xs rounded-xl transition-all cursor-pointer select-none ${
             mode === "login"
-              ? "text-foreground font-semibold"
-              : "text-muted-foreground hover:text-foreground"
+              ? "bg-background text-foreground font-semibold shadow-2xs border border-border/70"
+              : "text-muted-foreground font-medium hover:text-foreground"
           }`}
         >
-          {mode === "login" && (
-            <motion.div
-              layoutId="activeAuthPill"
-              className="absolute inset-0 bg-background rounded-xl shadow-2xs border border-border/70 -z-10"
-              transition={{ type: "spring", stiffness: 450, damping: 35 }}
-            />
-          )}
           Sign In
         </button>
 
         <button
           type="button"
           onClick={() => switchMode("register")}
-          className={`relative z-10 flex-1 py-1.5 text-center text-xs font-medium transition-colors cursor-pointer select-none ${
+          className={`relative z-10 flex-1 py-1.5 text-center text-xs rounded-xl transition-all cursor-pointer select-none ${
             mode === "register"
-              ? "text-foreground font-semibold"
-              : "text-muted-foreground hover:text-foreground"
+              ? "bg-background text-foreground font-semibold shadow-2xs border border-border/70"
+              : "text-muted-foreground font-medium hover:text-foreground"
           }`}
         >
-          {mode === "register" && (
-            <motion.div
-              layoutId="activeAuthPill"
-              className="absolute inset-0 bg-background rounded-xl shadow-2xs border border-border/70 -z-10"
-              transition={{ type: "spring", stiffness: 450, damping: 35 }}
-            />
-          )}
           Sign Up
         </button>
       </div>
 
       {/* Main Form Fields */}
       <form onSubmit={handleSubmit} className="space-y-2.5 sm:space-y-3">
-        {/* Full Name Field (Animates in only when in Register mode) */}
-        <AnimatePresence initial={false}>
-          {mode === "register" && (
-            <motion.div
-              key="fullname-field"
-              initial={{ opacity: 0, height: 0, scale: 0.98 }}
-              animate={{ opacity: 1, height: "auto", scale: 1 }}
-              exit={{ opacity: 0, height: 0, scale: 0.98 }}
-              transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-              className="overflow-hidden"
+        {/* Full Name Field */}
+        {mode === "register" && (
+          <div className="space-y-1 pb-0.5 animate-in fade-in-0 slide-in-from-top-1 duration-200">
+            <Label
+              htmlFor="name"
+              className="text-xs font-medium text-foreground flex items-center gap-1"
             >
-              <div className="space-y-1 pb-0.5">
-                <Label
-                  htmlFor="name"
-                  className="text-xs font-medium text-foreground flex items-center gap-1"
-                >
-                  Full Name <span className="text-indigo-600 dark:text-indigo-400 font-bold">*</span>
-                </Label>
-                <div className="relative">
-                  <User className="w-4 h-4 text-muted-foreground/70 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  <Input
-                    id="name"
-                    type="text"
-                    placeholder="Enter your full name"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    required={mode === "register"}
-                    className="pl-10 h-9.5 rounded-xl text-xs font-sans font-normal bg-background border-border/80 placeholder:text-muted-foreground/45 focus-visible:ring-1 focus-visible:ring-indigo-600 focus-visible:border-indigo-600 shadow-2xs transition-all"
-                  />
-                </div>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+              Full Name <span className="text-indigo-600 dark:text-indigo-400 font-bold">*</span>
+            </Label>
+            <div className="relative">
+              <User className="w-4 h-4 text-muted-foreground/70 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Input
+                id="name"
+                type="text"
+                placeholder="Enter your full name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                required
+                className="pl-10 h-9.5 rounded-xl text-xs font-sans font-normal bg-background border-border/80 placeholder:text-muted-foreground/45 focus-visible:ring-1 focus-visible:ring-indigo-600 focus-visible:border-indigo-600 shadow-2xs transition-all"
+              />
+            </div>
+          </div>
+        )}
 
         {/* Email Address */}
         <div className="space-y-1">
@@ -259,7 +234,7 @@ export function AuthCard({ initialMode = "login" }: AuthCardProps) {
               Password <span className="text-indigo-600 dark:text-indigo-400 font-bold">*</span>
             </Label>
             {mode === "register" && (
-              <span className="text-[10px] font-mono text-muted-foreground">min. 6 chars</span>
+              <span className="text-micro font-mono text-muted-foreground">min. 8 chars</span>
             )}
           </div>
           <div className="relative">
@@ -271,7 +246,8 @@ export function AuthCard({ initialMode = "login" }: AuthCardProps) {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
-              minLength={mode === "register" ? 6 : undefined}
+              minLength={mode === "register" ? 8 : undefined}
+              maxLength={72}
               className="pl-10 pr-10 h-9.5 rounded-xl text-xs font-sans font-normal bg-background border-border/80 placeholder:text-muted-foreground/45 focus-visible:ring-1 focus-visible:ring-indigo-600 focus-visible:border-indigo-600 shadow-2xs transition-all"
             />
             <button
@@ -290,7 +266,7 @@ export function AuthCard({ initialMode = "login" }: AuthCardProps) {
         <Button
           type="submit"
           disabled={isLoading}
-          className="w-full h-10 rounded-xl font-semibold text-xs gap-2 mt-0.5 bg-indigo-600 hover:bg-indigo-500 text-white shadow-xs shadow-indigo-600/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] active:scale-[0.99] active:translate-y-px transition-all cursor-pointer"
+          className="w-full h-10 rounded-xl font-semibold text-xs gap-2 mt-0.5 bg-indigo-600 hover:bg-indigo-500 text-white shadow-inset-highlight active:scale-99 active:translate-y-px transition-all cursor-pointer"
         >
           {isLoading ? (
             <>
@@ -306,7 +282,7 @@ export function AuthCard({ initialMode = "login" }: AuthCardProps) {
       {/* Hairline Divider */}
       <div className="relative flex items-center justify-center my-3">
         <div className="w-full border-t border-border/60" />
-        <span className="absolute bg-card px-2.5 text-[11px] text-muted-foreground font-medium">
+        <span className="absolute bg-card px-2.5 text-2xs text-muted-foreground font-medium">
           Or continue with
         </span>
       </div>
@@ -340,15 +316,17 @@ export function AuthCard({ initialMode = "login" }: AuthCardProps) {
           </svg>
         </button>
 
-        {/* Demo Fast Fill Key Icon */}
-        <button
-          type="button"
-          onClick={fillDemoCredentials}
-          className="w-10 h-10 rounded-xl border border-border/80 bg-background hover:bg-muted/60 hover:border-border transition-all shadow-2xs active:scale-95 flex items-center justify-center cursor-pointer text-muted-foreground hover:text-indigo-600 dark:hover:text-indigo-400"
-          title="Quick Fill Demo Account"
-        >
-          <KeyRound className="w-4 h-4" />
-        </button>
+        {/* Demo Fast Fill Key Icon (Gated in production) */}
+        {DEMO_LOGIN_ENABLED && (
+          <button
+            type="button"
+            onClick={fillDemoCredentials}
+            className="w-10 h-10 rounded-xl border border-border/80 bg-background hover:bg-muted/60 hover:border-border transition-all shadow-2xs active:scale-95 flex items-center justify-center cursor-pointer text-muted-foreground hover:text-indigo-600 dark:hover:text-indigo-400"
+            title="Quick Fill Demo Account"
+          >
+            <KeyRound className="w-4 h-4" />
+          </button>
+        )}
 
         {/* GitHub / Workspace */}
         <button
@@ -382,27 +360,40 @@ export function AuthCard({ initialMode = "login" }: AuthCardProps) {
       {/* Helper Footer Link */}
       <div className="text-center pt-1.5">
         {mode === "login" ? (
-          <button
-            type="button"
-            onClick={fillDemoCredentials}
-            className="text-[11px] text-muted-foreground hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
-          >
-            Testing out?{" "}
-            <span className="font-semibold underline underline-offset-2">
-              1-click fill demo account
-            </span>
-          </button>
+          DEMO_LOGIN_ENABLED ? (
+            <button
+              type="button"
+              onClick={fillDemoCredentials}
+              className="text-2xs text-muted-foreground hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
+            >
+              Testing out?{" "}
+              <span className="font-semibold underline underline-offset-2">
+                1-click fill demo account
+              </span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => switchMode("register")}
+              className="text-2xs text-muted-foreground hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
+            >
+              Need a workspace?{" "}
+              <span className="font-semibold underline underline-offset-2">
+                Create account
+              </span>
+            </button>
+          )
         ) : (
           <button
             type="button"
             onClick={() => switchMode("login")}
-            className="text-[11px] text-muted-foreground hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
+            className="text-2xs text-muted-foreground hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
           >
             Already have an account?{" "}
             <span className="font-semibold underline underline-offset-2">Sign in</span>
           </button>
         )}
       </div>
-    </motion.div>
+    </div>
   )
 }

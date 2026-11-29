@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation"
 import { getProjectById } from "@/actions/project-actions"
-import { ProjectDetailView } from "@/components/project/project-detail-view"
+import { ProjectDetailView } from "@/components/projects/project-detail-view"
 import { auth } from "@/lib/auth"
 
 interface ProjectPageProps {
@@ -14,16 +14,11 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
   }
 
   const { id } = await params
-
   const project = await getProjectById(id)
 
   if (!project) {
     notFound()
   }
 
-  return (
-    <ProjectDetailView
-      project={project as React.ComponentProps<typeof ProjectDetailView>["project"]}
-    />
-  )
+  return <ProjectDetailView project={project} />
 }

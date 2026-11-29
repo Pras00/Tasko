@@ -1,129 +1,156 @@
 "use server"
 
-import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
-import { createProjectSchema, CreateProjectInput } from "@/lib/validations/project"
+import { requireProjectAccess, requireUser } from "@/lib/authz"
+import {
+  createProjectSchema,
+  type CreateProjectInput,
+} from "@/lib/validations/project"
 import { revalidatePath } from "next/cache"
-import { ProjectRole } from "@prisma/client"
+import type { ActionResult, ProjectDetail, ProjectRole } from "@/types"
 
 export async function getProjects() {
-  const session = await auth()
-  if (!session?.user?.id) {
+  const actor = await requireUser()
+  if (!actor) {
     return []
   }
 
-  const userId = session.user.id
+  const userId = actor.userId
 
-  const projects = await prisma.project.findMany({
-    where: {
-      OR: [
-        { ownerId: userId },
-        { members: { some: { userId } } },
-      ],
-    },
-    include: {
-      owner: {
-        select: { id: true, name: true, email: true, image: true },
+  try {
+    const projects = await prisma.project.findMany({
+      where: {
+        OR: [{ ownerId: userId }, { members: { some: { userId } } }],
       },
-      members: {
-        include: {
-          user: {
-            select: { id: true, name: true, email: true, image: true },
+      include: {
+        owner: {
+          select: { id: true, name: true, email: true, image: true },
+        },
+        members: {
+          include: {
+            user: {
+              select: { id: true, name: true, email: true, image: true },
+            },
           },
         },
+        tasks: {
+          select: { id: true, status: true },
+        },
       },
-      tasks: {
-        select: { id: true, status: true },
-      },
-      _count: {
-        select: { tasks: true, members: true },
-      },
-    },
-    orderBy: { updatedAt: "desc" },
-  })
+      orderBy: { updatedAt: "desc" },
+    })
 
-  return projects.map((project) => {
-    const completedTasks = project.tasks.filter((t) => t.status === "DONE").length
-    const totalTasks = project.tasks.length
+    return projects.map((project) => {
+      const completedTasks = project.tasks.filter(
+        (t) => t.status === "DONE"
+      ).length
+      const totalTasks = project.tasks.length
+
+      return {
+        id: project.id,
+        name: project.name,
+        description: project.description,
+        ownerId: project.ownerId,
+        owner: project.owner,
+        members: project.members,
+        membersCount: project.members.length,
+        tasksCount: totalTasks,
+        completedTasksCount: completedTasks,
+        progressPercent:
+          totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0,
+        createdAt: project.createdAt,
+        updatedAt: project.updatedAt,
+      }
+    })
+  } catch (error) {
+    console.error("Get projects error:", error)
+    return []
+  }
+}
+
+export async function getProjectById(
+  projectId: string
+): Promise<ProjectDetail | null> {
+  const actor = await requireUser()
+  if (!actor || !projectId.trim()) {
+    return null
+  }
+
+  const userId = actor.userId
+
+  try {
+    const project = await prisma.project.findFirst({
+      where: {
+        id: projectId,
+        OR: [{ ownerId: userId }, { members: { some: { userId } } }],
+      },
+      include: {
+        members: {
+          include: {
+            user: {
+              select: { id: true, name: true, email: true, image: true },
+            },
+          },
+          orderBy: { joinedAt: "asc" },
+        },
+        tasks: {
+          include: {
+            assignee: {
+              select: { id: true, name: true, email: true, image: true },
+            },
+          },
+          orderBy: { order: "asc" },
+        },
+      },
+    })
+
+    if (!project) {
+      return null
+    }
+
+    const currentMembership = project.members.find((m) => m.userId === userId)
+    const currentUserRole: ProjectRole =
+      project.ownerId === userId
+        ? "OWNER"
+        : (currentMembership?.role ?? "MEMBER")
 
     return {
       id: project.id,
       name: project.name,
       description: project.description,
       ownerId: project.ownerId,
-      owner: project.owner,
-      members: project.members,
-      membersCount: project.members.length,
-      tasksCount: totalTasks,
-      completedTasksCount: completedTasks,
-      progressPercent: totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0,
-      createdAt: project.createdAt,
-      updatedAt: project.updatedAt,
+      currentUserRole,
+      members: project.members.map((m) => ({
+        id: m.id,
+        userId: m.userId,
+        role: m.role,
+        joinedAt: m.joinedAt,
+        user: m.user,
+      })),
+      tasks: project.tasks.map((t) => ({
+        id: t.id,
+        projectId: t.projectId,
+        title: t.title,
+        description: t.description,
+        status: t.status,
+        priority: t.priority,
+        deadline: t.deadline,
+        order: t.order,
+        assigneeId: t.assigneeId,
+        assignee: t.assignee,
+      })),
     }
-  })
-}
-
-export async function getProjectById(projectId: string) {
-  const session = await auth()
-  if (!session?.user?.id) {
-    throw new Error("Unauthorized")
-  }
-
-  const userId = session.user.id
-
-  // Check if user is owner or member
-  const project = await prisma.project.findFirst({
-    where: {
-      id: projectId,
-      OR: [
-        { ownerId: userId },
-        { members: { some: { userId } } },
-      ],
-    },
-    include: {
-      owner: {
-        select: { id: true, name: true, email: true, image: true },
-      },
-      members: {
-        include: {
-          user: {
-            select: { id: true, name: true, email: true, image: true },
-          },
-        },
-        orderBy: { joinedAt: "asc" },
-      },
-      tasks: {
-        include: {
-          assignee: {
-            select: { id: true, name: true, email: true, image: true },
-          },
-          creator: {
-            select: { id: true, name: true, email: true, image: true },
-          },
-        },
-        orderBy: { order: "asc" },
-      },
-    },
-  })
-
-  if (!project) {
+  } catch (error) {
+    console.error("Get project by id error:", error)
     return null
   }
-
-  // Determine current user's role in this project
-  const currentMembership = project.members.find((m) => m.userId === userId)
-  const currentUserRole: ProjectRole =
-    project.ownerId === userId ? ProjectRole.OWNER : currentMembership?.role || ProjectRole.MEMBER
-
-  return {
-    ...project,
-    currentUserRole,
-  }
 }
 
-export async function createProject(input: CreateProjectInput) {
-  const session = await auth()
-  if (!session?.user?.id) {
+export async function createProject(
+  input: CreateProjectInput
+): Promise<ActionResult<{ id: string }>> {
+  const actor = await requireUser()
+  if (!actor) {
     return { success: false, message: "Unauthorized" }
   }
 
@@ -136,21 +163,21 @@ export async function createProject(input: CreateProjectInput) {
   }
 
   const { name, description } = validation.data
-  const userId = session.user.id
 
   try {
     const project = await prisma.project.create({
       data: {
         name,
         description: description || null,
-        ownerId: userId,
+        ownerId: actor.userId,
         members: {
           create: {
-            userId,
-            role: ProjectRole.OWNER,
+            userId: actor.userId,
+            role: "OWNER",
           },
         },
       },
+      select: { id: true },
     })
 
     revalidatePath("/projects")
@@ -159,7 +186,7 @@ export async function createProject(input: CreateProjectInput) {
     return {
       success: true,
       message: "Project created successfully",
-      project,
+      data: { id: project.id },
     }
   } catch (error) {
     console.error("Create project error:", error)
@@ -170,23 +197,10 @@ export async function createProject(input: CreateProjectInput) {
 export async function updateProject(
   projectId: string,
   input: CreateProjectInput
-) {
-  const session = await auth()
-  if (!session?.user?.id) {
-    return { success: false, message: "Unauthorized" }
-  }
-
-  const userId = session.user.id
-
-  // Check authorization (OWNER or ADMIN)
-  const member = await prisma.projectMember.findUnique({
-    where: {
-      projectId_userId: { projectId, userId },
-    },
-  })
-
-  if (!member || (member.role !== ProjectRole.OWNER && member.role !== ProjectRole.ADMIN)) {
-    return { success: false, message: "Only project Owner or Admin can update project settings" }
+): Promise<ActionResult<{ id: string }>> {
+  const access = await requireProjectAccess(projectId, ["OWNER", "ADMIN"])
+  if (!access) {
+    return { success: false, message: "Not found or unauthorized" }
   }
 
   const validation = createProjectSchema.safeParse(input)
@@ -204,36 +218,27 @@ export async function updateProject(
         name: validation.data.name,
         description: validation.data.description || null,
       },
+      select: { id: true },
     })
 
     revalidatePath(`/projects/${projectId}`)
     revalidatePath("/projects")
 
-    return { success: true, message: "Project updated successfully", project: updated }
+    return {
+      success: true,
+      message: "Project updated successfully",
+      data: { id: updated.id },
+    }
   } catch (error) {
     console.error("Update project error:", error)
     return { success: false, message: "Failed to update project" }
   }
 }
 
-export async function deleteProject(projectId: string) {
-  const session = await auth()
-  if (!session?.user?.id) {
-    return { success: false, message: "Unauthorized" }
-  }
-
-  const userId = session.user.id
-
-  const project = await prisma.project.findUnique({
-    where: { id: projectId },
-  })
-
-  if (!project) {
-    return { success: false, message: "Project not found" }
-  }
-
-  if (project.ownerId !== userId) {
-    return { success: false, message: "Only the project Owner can delete this project" }
+export async function deleteProject(projectId: string): Promise<ActionResult> {
+  const access = await requireProjectAccess(projectId, ["OWNER"])
+  if (!access) {
+    return { success: false, message: "Not found or unauthorized" }
   }
 
   try {

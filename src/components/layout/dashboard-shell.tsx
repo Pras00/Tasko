@@ -1,16 +1,17 @@
 "use client"
 
 import * as React from "react"
-import { Sidebar, SidebarProject } from "@/components/layout/sidebar"
+import { Sidebar } from "@/components/layout/sidebar"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { Button } from "@/components/ui/button"
 import { Menu, X } from "lucide-react"
 import { UserNav } from "@/components/layout/user-nav"
 import { CommandSearch } from "@/components/layout/command-search"
+import type { NavProject } from "@/types"
 
 interface DashboardShellProps {
   children: React.ReactNode
-  projects?: SidebarProject[]
+  projects?: NavProject[]
 }
 
 export function DashboardShell({ children, projects = [] }: DashboardShellProps) {

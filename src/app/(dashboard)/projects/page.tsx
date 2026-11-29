@@ -2,7 +2,7 @@ import Link from "next/link"
 import { getProjects } from "@/actions/project-actions"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { CreateProjectDialog } from "@/components/project/create-project-dialog"
+import { CreateProjectDialog } from "@/components/projects/create-project-dialog"
 import { FolderKanban, Users, CheckCircle2, ArrowUpRight } from "lucide-react"
 import { auth } from "@/lib/auth"
 import { redirect } from "next/navigation"
@@ -44,7 +44,7 @@ export default async function ProjectsPage() {
                       </div>
                       <Badge
                         variant="outline"
-                        className={`text-[9px] font-mono px-1.5 py-0 rounded-md font-semibold ${
+                        className={`text-nano font-mono px-1.5 py-0 rounded-md font-semibold ${
                           isOwner
                             ? "bg-primary/10 text-primary border-primary/20"
                             : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
@@ -84,7 +84,7 @@ export default async function ProjectsPage() {
                     </div>
 
                     {/* Footer Stats */}
-                    <div className="flex items-center justify-between text-xs text-muted-foreground pt-2.5 border-t border-border/40 font-mono text-[11px]">
+                    <div className="flex items-center justify-between text-2xs text-muted-foreground pt-2.5 border-t border-border/40 font-mono">
                       <div className="flex items-center gap-1.5">
                         <Users className="w-3.5 h-3.5" />
                         <span>{project.membersCount} members</span>

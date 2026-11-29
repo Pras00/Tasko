@@ -8,8 +8,114 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans);
+  --font-display: var(--font-display);
+  --font-serif: var(--font-serif);
   --font-mono: var(--font-mono);
-  --font-heading: var(--font-sans);
+  --font-heading: var(--font-display);
+
+  /* Crisp Daylight & Vibrant Joy Palette (Anti-Dull) */
+  --color-joy-white: #FFFFFF;
+  --color-joy-cloud: #F5F5F2;
+  --color-joy-ink: #111114;
+  --color-joy-muted: #5A5A64;
+  --color-joy-soft: #8E8E9A;
+  --color-joy-line: #E6E6E2;
+  --color-joy-coral: #FF4D2E;
+  --color-joy-coral-hover: #E63B1D;
+  --color-joy-coral-wash: #FFF0EC;
+  --color-joy-coral-ink: #9E240E;
+  --color-joy-marigold: #FFB020;
+  --color-joy-marigold-wash: #FFF7DF;
+  --color-joy-marigold-ink: #8A5300;
+  --color-joy-cobalt: #2E5BFF;
+  --color-joy-cobalt-wash: #EDF1FF;
+  --color-joy-cobalt-ink: #1935A8;
+  --color-joy-emerald: #00B87C;
+  --color-joy-emerald-wash: #E5FAF2;
+  --color-joy-emerald-ink: #006B47;
+  --color-joy-night: #0F0F16;
+  --color-joy-night-card: #191926;
+  --color-joy-night-line: #2A2A3D;
+
+  /* Sunlit Calm & Joyful Editorial Palette */
+  --color-calm-cream: #FAF6F0;
+  --color-calm-paper: #FFFDF9;
+  --color-calm-sand: #F3ECE2;
+  --color-calm-blush: #F8EFE6;
+  --color-calm-ink: #1E1B18;
+  --color-calm-muted: #5F5850;
+  --color-calm-soft: #968D82;
+  --color-calm-line: #E6DDD1;
+  --color-calm-indigo: #4F46E5;
+  --color-calm-indigo-hover: #4338CA;
+  --color-calm-indigo-wash: #EEF2FF;
+  --color-calm-indigo-ink: #3730A3;
+  --color-calm-amber: #D97706;
+  --color-calm-amber-wash: #FEF3C7;
+  --color-calm-amber-ink: #92400E;
+  --color-calm-mint: #059669;
+  --color-calm-mint-wash: #D1FAE5;
+  --color-calm-mint-ink: #065F46;
+  --color-calm-rose: #E11D48;
+  --color-calm-rose-wash: #FFE4E6;
+  --color-calm-rose-ink: #9F1239;
+  --color-calm-sky: #0284C7;
+  --color-calm-sky-wash: #E0F2FE;
+  --color-calm-sky-ink: #075985;
+  --color-calm-plum: #1A1625;
+  --color-calm-plum-surface: #251F35;
+
+  /* Editorial Landing & Status Palette */
+  --color-room-ink: #0E1014;
+  --color-room-ink-surface: #14171F;
+  --color-room-ink-deep: #11141B;
+  --color-room-ink-bench: #151A26;
+  --color-room-ink-elevated: #1A1E28;
+  --color-room-ink-text: #F5F3EE;
+  --color-room-paper: #F5F3EE;
+  --color-room-paper-surface: #FFFFFF;
+  --color-room-stone: #E9E6DE;
+  --color-room-cobalt: #2251FF;
+  --color-room-cobalt-hover: #1A41D6;
+  --color-room-cobalt-soft: #6E91FF;
+  --color-room-slate: #8A94A6;
+  --color-room-slate-dark: #6E7787;
+  --color-room-amber: #D99B26;
+  --color-room-amber-dark: #C78312;
+  --color-room-amber-soft: #F3C56B;
+  --color-room-emerald: #2FA36B;
+  --color-room-emerald-dark: #1D8753;
+  --color-room-emerald-soft: #5AC88E;
+  --color-room-emerald-mint: #72D4A0;
+  --color-room-coral: #E06A4B;
+  --color-room-coral-soft: #F08A6C;
+  --color-room-coral-light: #FF9B82;
+  --color-room-rust: #B83B1D;
+  --color-auth-dark-from: #0A0F1D;
+  --color-auth-dark-via: #111827;
+  --color-auth-dark-to: #0D1426;
+
+  /* Breakpoints, Containers & Micro Typography */
+  --breakpoint-wide: 92.5rem;
+  --container-editorial: 90rem;
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+  --text-micro: 0.625rem;
+  --text-micro--line-height: 0.875rem;
+  --text-nano: 0.5625rem;
+  --text-nano--line-height: 0.75rem;
+
+  /* Tactile & Editorial Shadows */
+  --shadow-tactile-card: 0 14px 34px -8px rgba(30, 27, 24, 0.08), 0 4px 10px -2px rgba(30, 27, 24, 0.04);
+  --shadow-tactile-hover: 0 22px 48px -10px rgba(79, 70, 229, 0.14), 0 6px 16px -4px rgba(30, 27, 24, 0.06);
+  --shadow-tactile-float: 0 24px 56px -12px rgba(30, 27, 24, 0.11), 0 6px 18px -4px rgba(30, 27, 24, 0.05);
+  --shadow-tactile-pill: 0 10px 24px -6px rgba(79, 70, 229, 0.35);
+  --shadow-editorial-dark: 0 24px 60px rgba(0, 0, 0, 0.45);
+  --shadow-editorial-curtain: 0 -24px 60px rgba(0, 0, 0, 0.35);
+  --shadow-editorial-paper: 0 18px 44px rgba(14, 16, 20, 0.08);
+  --shadow-editorial-cobalt: 0 6px 20px rgba(34, 81, 255, 0.45);
+  --shadow-inset-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  --drop-shadow-moon-glow: 0 0 4px rgba(251, 191, 36, 0.8);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -126,7 +232,168 @@
   }
   html {
     @apply font-sans;
+    overflow-x: clip;
   }
+}
+
+/* Typed CSS Custom Properties for SSR-Safe Zero-Flash Scrollytelling */
+@property --p { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --hero-hud-o { syntax: "<number>"; inherits: true; initial-value: 1; }
+@property --hero-type-o { syntax: "<number>"; inherits: true; initial-value: 1; }
+@property --hero-board-o { syntax: "<number>"; inherits: true; initial-value: 1; }
+@property --hero-thesis-o { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --board-stage-o { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --board-head-o { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --board-grid-o { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --row-0 { syntax: "<number>"; inherits: true; initial-value: 1; }
+@property --row-1 { syntax: "<number>"; inherits: true; initial-value: 1; }
+@property --row-2 { syntax: "<number>"; inherits: true; initial-value: 1; }
+@property --row-3 { syntax: "<number>"; inherits: true; initial-value: 1; }
+@property --inspector-o { syntax: "<number>"; inherits: true; initial-value: 1; }
+@property --triage-head-o { syntax: "<number>"; inherits: true; initial-value: 1; }
+@property --triage-bench-o { syntax: "<number>"; inherits: true; initial-value: 1; }
+@property --triage-split { syntax: "<number>"; inherits: true; initial-value: 18; }
+@property --triage-rate { syntax: "<integer>"; inherits: true; initial-value: 42; }
+
+.triage-rate-counter::before {
+  counter-reset: triagerate var(--triage-rate, 42);
+  content: counter(triagerate, decimal-leading-zero) "%";
+}
+
+/* Editorial Landing Page Typography & Browser Surface Polish */
+.landing-world {
+  font-family: var(--font-serif), var(--font-sans), sans-serif;
+  background-color: #FFFFFF;
+  color: #111114;
+}
+
+.landing-world ::selection {
+  background-color: #FF4D2E;
+  color: #FFFFFF;
+}
+
+.landing-world :focus-visible {
+  outline: 2px solid #FF4D2E;
+  outline-offset: 3px;
+}
+
+.joy-display-hero {
+  font-family: var(--font-display), sans-serif;
+  font-size: clamp(2.85rem, min(8.6vw, 11.2svh), 8.25rem);
+  line-height: 0.88;
+  letter-spacing: -0.04em;
+  font-weight: 700;
+}
+
+.joy-display-lg {
+  font-family: var(--font-display), sans-serif;
+  font-size: clamp(2.1rem, min(5.4vw, 7.6svh), 5.25rem);
+  line-height: 0.94;
+  letter-spacing: -0.036em;
+  font-weight: 700;
+}
+
+.joy-display-md {
+  font-family: var(--font-display), sans-serif;
+  font-size: clamp(1.35rem, min(2.4vw, 3.8svh), 2.15rem);
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  font-weight: 600;
+}
+
+.joy-wordmark {
+  font-family: var(--font-display), sans-serif;
+  font-size: clamp(4.5rem, 16vw, 13.5rem);
+  line-height: 0.82;
+  letter-spacing: -0.045em;
+  font-weight: 800;
+}
+
+.perspective-stage {
+  perspective: 1200px;
+}
+
+.hero-deck-stage {
+  transform: translate3d(0, calc(var(--h-explode, 0) * -1.5svh), 0)
+    scale(calc(0.95 + var(--h-explode, 0) * 0.05));
+}
+
+.hero-fan-0 {
+  transform: translate3d(
+      calc(var(--h-fan, 1) * 12%),
+      calc(var(--h-fan, 1) * 6px),
+      0
+    )
+    rotateZ(calc(var(--h-fan, 1) * -6deg));
+}
+
+.hero-fan-1 {
+  transform: translate3d(
+      calc(var(--h-fan, 1) * -12%),
+      calc(var(--h-fan, 1) * 6px),
+      0
+    )
+    rotateZ(calc(var(--h-fan, 1) * 6deg));
+}
+
+@media (min-width: 640px) {
+  .hero-deck-stage {
+    transform: translate3d(0, var(--h-deck-y, 0svh), 0)
+      scale(var(--h-deck-s, 0.9));
+  }
+
+  .hero-fan-0 {
+    transform: translate3d(var(--hc0-x, 72%), var(--hc0-y, 18px), 0)
+      rotateZ(var(--hc0-rz, -11deg)) rotateY(var(--hc0-ry, 14deg));
+  }
+
+  .hero-fan-1 {
+    transform: translate3d(var(--hc1-x, 22%), var(--hc1-y, -6px), 0)
+      rotateZ(var(--hc1-rz, -3.5deg)) rotateY(var(--hc1-ry, 6deg));
+  }
+
+  .hero-fan-2 {
+    transform: translate3d(var(--hc2-x, -22%), var(--hc2-y, -6px), 0)
+      rotateZ(var(--hc2-rz, 3.5deg)) rotateY(var(--hc2-ry, -6deg));
+  }
+
+  .hero-fan-3 {
+    transform: translate3d(var(--hc3-x, -72%), var(--hc3-y, 18px), 0)
+      rotateZ(var(--hc3-rz, 11deg)) rotateY(var(--hc3-ry, -14deg));
+  }
+}
+
+.runway-hero {
+  min-height: 310svh;
+}
+
+.runway-board {
+  min-height: 340svh;
+}
+
+.runway-teams {
+  min-height: 410svh;
+}
+
+.runway-deadlines {
+  min-height: 330svh;
+}
+
+@property --stack-1-y { syntax: "<percentage>"; inherits: true; initial-value: 115%; }
+@property --stack-2-y { syntax: "<percentage>"; inherits: true; initial-value: 115%; }
+@property --stack-3-y { syntax: "<percentage>"; inherits: true; initial-value: 115%; }
+@property --portal-r { syntax: "<percentage>"; inherits: true; initial-value: 14%; }
+
+.auth-ambient-glow {
+  background-image: radial-gradient(
+    ellipse 80% 50% at 50% -10%,
+    rgba(99, 102, 241, 0.06),
+    transparent 70%
+  );
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
 }
 
 @layer utilities {

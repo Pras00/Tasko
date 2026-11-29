@@ -5,7 +5,7 @@ import { getDashboardMetrics } from "@/actions/dashboard-actions"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { CreateProjectDialog } from "@/components/project/create-project-dialog"
+import { CreateProjectDialog } from "@/components/projects/create-project-dialog"
 import { FocusTaskQueue } from "@/components/dashboard/focus-task-queue"
 import {
   FolderKanban,
@@ -180,7 +180,7 @@ export default async function DashboardPage() {
               </span>
               <Badge
                 variant="outline"
-                className="text-[11px] font-mono px-1.5 py-0 rounded-md border-emerald-500/30 text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 font-semibold"
+                className="text-2xs font-mono px-1.5 py-0 rounded-md border-emerald-500/30 text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 font-semibold"
               >
                 {metrics.completionRate}%
               </Badge>
@@ -240,7 +240,7 @@ export default async function DashboardPage() {
                 <span className="text-xs sm:text-sm font-extrabold font-mono text-foreground">
                   {metrics.completionRate}%
                 </span>
-                <span className="text-[8px] font-mono text-muted-foreground uppercase">Rate</span>
+                <span className="text-nano font-mono text-muted-foreground uppercase">Rate</span>
               </div>
             </div>
 
@@ -252,7 +252,7 @@ export default async function DashboardPage() {
               <p className="text-xs text-muted-foreground leading-relaxed">
                 {metrics.completedTasks} of {metrics.totalTasks} total tasks completed
               </p>
-              <div className="flex items-center gap-2 pt-0.5 text-[11px] font-mono text-muted-foreground">
+              <div className="flex items-center gap-2 pt-0.5 text-2xs font-mono text-muted-foreground">
                 <span className="flex items-center gap-1">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                   <span>Done ({donePct}%)</span>
@@ -269,10 +269,10 @@ export default async function DashboardPage() {
           {/* Right: Segmented Workflow Breakdown Track */}
           <div className="flex-1 space-y-3">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-foreground uppercase tracking-wider text-[11px]">
+              <span className="font-semibold text-foreground uppercase tracking-wider text-2xs">
                 Workflow Distribution
               </span>
-              <span className="font-mono text-muted-foreground text-[11px]">
+              <span className="font-mono text-muted-foreground text-2xs">
                 {metrics.totalTasks} tasks tracked
               </span>
             </div>
@@ -312,35 +312,35 @@ export default async function DashboardPage() {
             {/* Micro Indicator Badges */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 text-xs">
               <div className="p-2 rounded-xl bg-muted/30 border border-border/50 flex items-center justify-between">
-                <span className="flex items-center gap-1.5 text-muted-foreground text-[11px]">
+                <span className="flex items-center gap-1.5 text-muted-foreground text-2xs">
                   <span className="w-2 h-2 rounded-full bg-sky-500" />
                   To Do
                 </span>
-                <span className="font-mono font-semibold text-foreground text-[11px]">{metrics.todoTasks}</span>
+                <span className="font-mono font-semibold text-foreground text-2xs">{metrics.todoTasks}</span>
               </div>
 
               <div className="p-2 rounded-xl bg-muted/30 border border-border/50 flex items-center justify-between">
-                <span className="flex items-center gap-1.5 text-muted-foreground text-[11px]">
+                <span className="flex items-center gap-1.5 text-muted-foreground text-2xs">
                   <span className="w-2 h-2 rounded-full bg-amber-500" />
                   In Progress
                 </span>
-                <span className="font-mono font-semibold text-foreground text-[11px]">{metrics.inProgressTasks}</span>
+                <span className="font-mono font-semibold text-foreground text-2xs">{metrics.inProgressTasks}</span>
               </div>
 
               <div className="p-2 rounded-xl bg-muted/30 border border-border/50 flex items-center justify-between">
-                <span className="flex items-center gap-1.5 text-muted-foreground text-[11px]">
+                <span className="flex items-center gap-1.5 text-muted-foreground text-2xs">
                   <span className="w-2 h-2 rounded-full bg-violet-500" />
                   In Review
                 </span>
-                <span className="font-mono font-semibold text-foreground text-[11px]">{metrics.inReviewTasks}</span>
+                <span className="font-mono font-semibold text-foreground text-2xs">{metrics.inReviewTasks}</span>
               </div>
 
               <div className="p-2 rounded-xl bg-muted/30 border border-border/50 flex items-center justify-between">
-                <span className="flex items-center gap-1.5 text-muted-foreground text-[11px]">
+                <span className="flex items-center gap-1.5 text-muted-foreground text-2xs">
                   <span className="w-2 h-2 rounded-full bg-emerald-500" />
                   Done
                 </span>
-                <span className="font-mono font-semibold text-foreground text-[11px]">{metrics.completedTasks}</span>
+                <span className="font-mono font-semibold text-foreground text-2xs">{metrics.completedTasks}</span>
               </div>
             </div>
           </div>
@@ -393,8 +393,8 @@ export default async function DashboardPage() {
 
                     <div className="mt-4 pt-3 border-t border-border/40 space-y-1.5">
                       <div className="flex justify-between text-xs text-muted-foreground font-medium">
-                        <span className="text-[11px]">{project.membersCount} members</span>
-                        <span className="font-mono tabular-nums text-foreground font-semibold text-[11px]">
+                        <span className="text-2xs">{project.membersCount} members</span>
+                        <span className="font-mono tabular-nums text-foreground font-semibold text-2xs">
                           {project.progressPercent}%
                         </span>
                       </div>

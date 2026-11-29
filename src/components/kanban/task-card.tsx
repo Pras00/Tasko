@@ -12,40 +12,17 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Calendar, MoreVertical, AlertCircle, Pencil, Trash2 } from "lucide-react"
-import { TaskStatus, TaskPriority } from "@prisma/client"
+import type { ProjectMemberWithUser, TaskItem, TaskStatus } from "@/types"
 import { TASK_PRIORITIES, TASK_STATUSES } from "@/lib/constants"
+import { getInitials } from "@/lib/utils"
 import { updateTaskStatusAndOrder, deleteTask } from "@/actions/task-actions"
 import { toast } from "sonner"
 import { EditTaskDialog } from "@/components/kanban/edit-task-dialog"
-import { ConfirmDialog } from "@/components/ui/confirm-dialog"
+import { ConfirmDialog } from "@/components/shared/confirm-dialog"
 
 interface TaskCardProps {
-  task: {
-    id: string
-    projectId: string
-    title: string
-    description?: string | null
-    status: TaskStatus
-    priority: TaskPriority
-    assigneeId?: string | null
-    assignee?: { id: string; name: string | null; email: string; image?: string | null } | null
-    createdById: string
-    creator?: { id: string; name: string | null; email: string } | null
-    deadline?: Date | string | null
-    order: number
-    createdAt: Date | string
-    updatedAt: Date | string
-  }
-  members: Array<{
-    id: string
-    userId: string
-    user: {
-      id: string
-      name: string | null
-      email: string
-      image?: string | null
-    }
-  }>
+  task: TaskItem
+  members: ProjectMemberWithUser[]
   isDragging?: boolean
 }
 
@@ -63,9 +40,7 @@ export function TaskCard({ task, members, isDragging }: TaskCardProps) {
       ? deadlineDate.getTime() - now.getTime() < 48 * 60 * 60 * 1000
       : false
 
-  const assigneeInitials = task.assignee?.name
-    ? task.assignee.name.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2)
-    : "U"
+  const assigneeInitials = getInitials(task.assignee?.name, "U")
 
   const [deleteConfirmOpen, setDeleteConfirmOpen] = React.useState(false)
   const [isDeleting, setIsDeleting] = React.useState(false)
@@ -105,7 +80,7 @@ export function TaskCard({ task, members, isDragging }: TaskCardProps) {
       <div
         className={`group relative rounded-xl border bg-card p-3.5 select-none touch-manipulation transition-all duration-150 ${
           isDragging
-            ? "border-primary shadow-xl shadow-primary/15 ring-1 ring-primary/40 cursor-grabbing scale-[1.02] rotate-[0.5deg] z-50"
+            ? "border-primary shadow-xl shadow-primary/15 ring-1 ring-primary/40 cursor-grabbing scale-102 rotate-1 z-50"
             : "border-border/70 hover:border-border hover:shadow-xs cursor-grab active:cursor-grabbing"
         }`}
       >
@@ -113,7 +88,7 @@ export function TaskCard({ task, members, isDragging }: TaskCardProps) {
         <div className="flex items-center justify-between gap-2 mb-2">
           <Badge
             variant="outline"
-            className={`text-[9px] font-mono font-semibold px-1.5 py-0 rounded-md uppercase tracking-wider shrink-0 ${priorityMeta?.badgeClass}`}
+            className={`text-nano font-mono font-semibold px-1.5 py-0 rounded-md uppercase tracking-wider shrink-0 ${priorityMeta?.badgeClass}`}
           >
             {priorityMeta?.label}
           </Badge>
@@ -138,7 +113,7 @@ export function TaskCard({ task, members, isDragging }: TaskCardProps) {
                 </DropdownMenuItem>
 
                 <DropdownMenuSeparator />
-                <div className="px-2 py-1 text-[10px] font-bold uppercase text-muted-foreground">
+                <div className="px-2 py-1 text-micro font-bold uppercase text-muted-foreground">
                   Move to
                 </div>
                 {TASK_STATUSES.filter((s) => s.id !== task.status).map((s) => (
@@ -184,7 +159,7 @@ export function TaskCard({ task, members, isDragging }: TaskCardProps) {
           {/* Deadline */}
           {deadlineDate ? (
             <div
-              className={`flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-mono tabular-nums font-medium ${
+              className={`flex items-center gap-1.5 px-2 py-0.5 rounded-md text-2xs font-mono tabular-nums font-medium ${
                 isOverdue
                   ? "bg-rose-500/10 text-rose-600 dark:text-rose-400 font-semibold"
                   : isDueSoon
@@ -210,13 +185,13 @@ export function TaskCard({ task, members, isDragging }: TaskCardProps) {
             <div className="flex items-center gap-1.5" title={`Assigned to: ${task.assignee.name || task.assignee.email}`}>
               <Avatar className="h-5 w-5 rounded-md ring-1 ring-border/60">
                 <AvatarImage src={task.assignee.image || ""} />
-                <AvatarFallback className="bg-primary/10 text-primary text-[9px] font-bold rounded-md font-mono">
+                <AvatarFallback className="bg-primary/10 text-primary text-nano font-bold rounded-md font-mono">
                   {assigneeInitials}
                 </AvatarFallback>
               </Avatar>
             </div>
           ) : (
-            <span className="text-[10px] text-muted-foreground/60 italic font-mono">Unassigned</span>
+            <span className="text-micro text-muted-foreground/60 italic font-mono">Unassigned</span>
           )}
         </div>
       </div>

@@ -1,31 +1,26 @@
 "use server"
 
-import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
-import { createTaskSchema, updateTaskSchema, CreateTaskInput, UpdateTaskInput } from "@/lib/validations/task"
+import { requireProjectAccess, requireTaskAccess } from "@/lib/authz"
+import {
+  createTaskSchema,
+  updateTaskOrderSchema,
+  updateTaskSchema,
+  type CreateTaskInput,
+  type UpdateTaskInput,
+} from "@/lib/validations/task"
 import { revalidatePath } from "next/cache"
-import { TaskStatus, TaskPriority, ProjectRole } from "@prisma/client"
+import type { ActionResult, TaskStatus } from "@/types"
 
-export async function createTask(projectId: string, input: CreateTaskInput) {
-  const session = await auth()
-  if (!session?.user?.id) {
-    return { success: false, message: "Unauthorized" }
+export async function createTask(
+  projectId: string,
+  input: CreateTaskInput
+): Promise<ActionResult<{ id: string }>> {
+  const access = await requireProjectAccess(projectId)
+  if (!access) {
+    return { success: false, message: "Not found or unauthorized" }
   }
 
-  const userId = session.user.id
-
-  // 1. Verify user is project member
-  const member = await prisma.projectMember.findUnique({
-    where: {
-      projectId_userId: { projectId, userId },
-    },
-  })
-
-  if (!member) {
-    return { success: false, message: "You are not a member of this project" }
-  }
-
-  // 2. Validate input schema
   const validation = createTaskSchema.safeParse(input)
   if (!validation.success) {
     return {
@@ -34,83 +29,73 @@ export async function createTask(projectId: string, input: CreateTaskInput) {
     }
   }
 
-  const { title, description, status, priority, assigneeId, deadline } = validation.data
+  const { title, description, status, priority, assigneeId, deadline } =
+    validation.data
 
-  // 3. If assigneeId is provided, verify assignee is a project member!
   if (assigneeId) {
     const assigneeMember = await prisma.projectMember.findUnique({
       where: {
         projectId_userId: { projectId, userId: assigneeId },
       },
+      select: { id: true },
     })
     if (!assigneeMember) {
-      return { success: false, message: "Selected assignee is not a member of this project" }
+      return {
+        success: false,
+        message: "Selected assignee is not a member of this project",
+      }
     }
   }
 
   try {
-    // Determine highest order for this status column
     const highestOrderTask = await prisma.task.findFirst({
-      where: { projectId, status: status as TaskStatus },
+      where: { projectId, status },
       orderBy: { order: "desc" },
       select: { order: true },
     })
 
-    const newOrder = highestOrderTask ? highestOrderTask.order + 1000 : 1000
+    const baseOrder =
+      highestOrderTask && Number.isFinite(highestOrderTask.order)
+        ? highestOrderTask.order
+        : 0
+    const newOrder = baseOrder + 1000
 
     const task = await prisma.task.create({
       data: {
         projectId,
         title,
         description: description || null,
-        status: status as TaskStatus,
-        priority: priority as TaskPriority,
+        status,
+        priority,
         assigneeId: assigneeId || null,
-        createdById: userId,
+        createdById: access.userId,
         deadline: deadline ? new Date(deadline) : null,
         order: newOrder,
       },
-      include: {
-        assignee: {
-          select: { id: true, name: true, email: true, image: true },
-        },
-        creator: {
-          select: { id: true, name: true, email: true, image: true },
-        },
-      },
+      select: { id: true },
     })
 
     revalidatePath(`/projects/${projectId}`)
     revalidatePath("/dashboard")
 
-    return { success: true, message: "Task created successfully", task }
+    return {
+      success: true,
+      message: "Task created successfully",
+      data: { id: task.id },
+    }
   } catch (error) {
     console.error("Create task error:", error)
     return { success: false, message: "Failed to create task" }
   }
 }
 
-export async function updateTask(taskId: string, input: UpdateTaskInput) {
-  const session = await auth()
-  if (!session?.user?.id) {
-    return { success: false, message: "Unauthorized" }
-  }
-
-  const userId = session.user.id
-
-  const task = await prisma.task.findUnique({
-    where: { id: taskId },
-    include: { project: { include: { members: true } } },
-  })
-
-  if (!task) {
-    return { success: false, message: "Task not found" }
-  }
-
-  // Check if caller is a project member
-  const member = task.project.members.find((m) => m.userId === userId)
-  if (!member) {
-    return { success: false, message: "You are not a member of this project" }
+export async function updateTask(
+  taskId: string,
+  input: UpdateTaskInput
+): Promise<ActionResult<{ id: string }>> {
+  const access = await requireTaskAccess(taskId)
+  if (!access) {
+    return { success: false, message: "Not found or unauthorized" }
   }
 
   const validation = updateTaskSchema.safeParse(input)
@@ -123,11 +108,21 @@ export async function updateTask(taskId: string, input: UpdateTaskInput) {
 
   const data = validation.data
 
-  // If changing assignee, verify new assignee is in project
   if (data.assigneeId) {
-    const validAssignee = task.project.members.some((m) => m.userId === data.assigneeId)
+    const validAssignee = await prisma.projectMember.findUnique({
+      where: {
+        projectId_userId: {
+          projectId: access.projectId,
+          userId: data.assigneeId,
+        },
+      },
+      select: { id: true },
+    })
     if (!validAssignee) {
-      return { success: false, message: "Selected assignee is not a member of this project" }
+      return {
+        success: false,
+        message: "Selected assignee is not a member of this project",
+      }
     }
   }
 
@@ -136,26 +131,29 @@ export async function updateTask(taskId: string, input: UpdateTaskInput) {
       where: { id: taskId },
       data: {
         ...(data.title !== undefined && { title: data.title }),
-        ...(data.description !== undefined && { description: data.description || null }),
-        ...(data.status !== undefined && { status: data.status as TaskStatus }),
-        ...(data.priority !== undefined && { priority: data.priority as TaskPriority }),
-        ...(data.assigneeId !== undefined && { assigneeId: data.assigneeId || null }),
-        ...(data.deadline !== undefined && { deadline: data.deadline ? new Date(data.deadline) : null }),
+        ...(data.description !== undefined && {
+          description: data.description || null,
+        }),
+        ...(data.status !== undefined && { status: data.status }),
+        ...(data.priority !== undefined && { priority: data.priority }),
+        ...(data.assigneeId !== undefined && {
+          assigneeId: data.assigneeId || null,
+        }),
+        ...(data.deadline !== undefined && {
+          deadline: data.deadline ? new Date(data.deadline) : null,
+        }),
       },
-      include: {
-        assignee: {
-          select: { id: true, name: true, email: true, image: true },
-        },
-        creator: {
-          select: { id: true, name: true, email: true, image: true },
-        },
-      },
+      select: { id: true },
     })
 
-    revalidatePath(`/projects/${task.projectId}`)
+    revalidatePath(`/projects/${access.projectId}`)
     revalidatePath("/dashboard")
 
-    return { success: true, message: "Task updated successfully", task: updated }
+    return {
+      success: true,
+      message: "Task updated successfully",
+      data: { id: updated.id },
+    }
   } catch (error) {
     console.error("Update task error:", error)
     return { success: false, message: "Failed to update task" }
@@ -166,83 +164,70 @@ export async function updateTaskStatusAndOrder(
   taskId: string,
   newStatus: TaskStatus,
   newOrder: number
-) {
-  const session = await auth()
-  if (!session?.user?.id) {
-    return { success: false, message: "Unauthorized" }
-  }
-
-  const userId = session.user.id
-
-  const task = await prisma.task.findUnique({
-    where: { id: taskId },
-    select: { projectId: true, project: { select: { members: { select: { userId: true } } } } },
+): Promise<ActionResult<{ id: string }>> {
+  const validation = updateTaskOrderSchema.safeParse({
+    taskId,
+    newStatus,
+    newOrder,
   })
-
-  if (!task) {
-    return { success: false, message: "Task not found" }
+  if (!validation.success) {
+    return {
+      success: false,
+      message: validation.error.issues[0]?.message || "Invalid task ordering",
+    }
   }
 
-  const isMember = task.project.members.some((m) => m.userId === userId)
-  if (!isMember) {
-    return { success: false, message: "Unauthorized" }
+  const access = await requireTaskAccess(validation.data.taskId)
+  if (!access) {
+    return { success: false, message: "Not found or unauthorized" }
   }
 
   try {
     const updated = await prisma.task.update({
-      where: { id: taskId },
+      where: { id: access.taskId },
       data: {
-        status: newStatus,
-        order: newOrder,
+        status: validation.data.newStatus,
+        order: validation.data.newOrder,
       },
+      select: { id: true },
     })
 
-    revalidatePath(`/projects/${task.projectId}`)
-    return { success: true, task: updated }
+    revalidatePath(`/projects/${access.projectId}`)
+    return {
+      success: true,
+      message: "Task position updated",
+      data: { id: updated.id },
+    }
   } catch (error) {
     console.error("Update task status error:", error)
     return { success: false, message: "Failed to update task status" }
   }
 }
 
-export async function deleteTask(taskId: string) {
-  const session = await auth()
-  if (!session?.user?.id) {
-    return { success: false, message: "Unauthorized" }
+export async function deleteTask(taskId: string): Promise<ActionResult> {
+  const access = await requireTaskAccess(taskId)
+  if (!access) {
+    return { success: false, message: "Not found or unauthorized" }
   }
 
-  const userId = session.user.id
-
-  const task = await prisma.task.findUnique({
-    where: { id: taskId },
-    include: { project: { include: { members: true } } },
-  })
-
-  if (!task) {
-    return { success: false, message: "Task not found" }
-  }
-
-  const member = task.project.members.find((m) => m.userId === userId)
-  if (!member) {
-    return { success: false, message: "Unauthorized" }
-  }
-
-  // Only Owner, Admin, or the task creator can delete the task
   const canDelete =
-    member.role === ProjectRole.OWNER ||
-    member.role === ProjectRole.ADMIN ||
-    task.createdById === userId
+    access.role === "OWNER" ||
+    access.role === "ADMIN" ||
+    access.createdById === access.userId
 
   if (!canDelete) {
-    return { success: false, message: "You don't have permission to delete this task" }
+    return {
+      success: false,
+      message: "You don't have permission to delete this task",
+    }
   }
 
   try {
     await prisma.task.delete({
-      where: { id: taskId },
+      where: { id: access.taskId },
     })
 
-    revalidatePath(`/projects/${task.projectId}`)
+    revalidatePath(`/projects/${access.projectId}`)
     revalidatePath("/dashboard")
 
     return { success: true, message: "Task deleted successfully" }

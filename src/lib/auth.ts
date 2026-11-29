@@ -5,24 +5,22 @@ import Google from "next-auth/providers/google"
 import { PrismaAdapter } from "@auth/prisma-adapter"
 import { prisma } from "@/lib/prisma"
 import * as bcrypt from "bcryptjs"
-import { z } from "zod"
+import { loginSchema, updateNameSchema } from "@/lib/validations/auth"
 
-const loginSchema = z.object({
-  email: z.string().email(),
-  password: z.string().min(6),
-})
+// Constant-time dummy hash used when a user is not found to reduce login timing side-channels.
+const DUMMY_BCRYPT_HASH =
+  "$2a$12$KIXQ4eY5h5l3F0p2N8J1MeH3oF9rP7tV2wX6yZ8aB0cD2eF4gH6iK"
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   ...authConfig,
   adapter: PrismaAdapter(prisma),
-  session: { strategy: "jwt" },
+  session: { strategy: "jwt", maxAge: 60 * 60 * 24 * 7 },
   providers: [
     ...(process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET
       ? [
           Google({
             clientId: process.env.AUTH_GOOGLE_ID,
             clientSecret: process.env.AUTH_GOOGLE_SECRET,
-            allowDangerousEmailAccountLinking: true,
           }),
         ]
       : []),
@@ -45,6 +43,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         })
 
         if (!user || !user.password) {
+          await bcrypt.compare(password, DUMMY_BCRYPT_HASH)
           return null
         }
 
@@ -68,20 +67,36 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (user) {
         token.id = user.id
         token.name = user.name
-        token.role = (user as { role?: unknown }).role
+        token.role = user.role ?? "USER"
       }
-      if (trigger === "update" && session?.name) {
-        token.name = session.name
+
+      if (trigger === "update" && token.id) {
+        const candidateName =
+          typeof session === "object" && session !== null && "name" in session
+            ? session.name
+            : undefined
+        const parsed = updateNameSchema.safeParse({ name: candidateName })
+        if (parsed.success) {
+          const dbUser = await prisma.user.findUnique({
+            where: { id: token.id },
+            select: { name: true, role: true },
+          })
+          if (dbUser) {
+            token.name = dbUser.name
+            token.role = dbUser.role
+          }
+        }
       }
+
       return token
     },
     async session({ session, token }) {
-      if (token && session.user) {
-        session.user.id = token.id as string
+      if (token && session.user && token.id) {
+        session.user.id = token.id
         if (token.name) {
-          session.user.name = token.name as string
+          session.user.name = token.name
         }
-        ;(session.user as { role?: unknown }).role = token.role
+        session.user.role = token.role ?? "USER"
       }
       return session
     },

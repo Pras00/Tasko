@@ -19,11 +19,12 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { updateProfileName } from "@/actions/auth-actions"
 import { toast } from "sonner"
 import { Loader2, UserPen, Check, Lock } from "lucide-react"
+import { getInitials } from "@/lib/utils"
 
 interface EditProfileDialogProps {
   open?: boolean
   onOpenChange?: (open: boolean) => void
-  trigger?: React.ReactNode
+  trigger?: React.ReactElement
   currentName?: string
   email?: string
   image?: string | null
@@ -43,7 +44,16 @@ export function EditProfileDialog({
   const [uncontrolledOpen, setUncontrolledOpen] = React.useState(false)
   const isControlled = controlledOpen !== undefined
   const open = isControlled ? controlledOpen : uncontrolledOpen
-  const setOpen = isControlled ? setControlledOpen! : setUncontrolledOpen
+  const setOpen = React.useCallback(
+    (next: boolean) => {
+      if (isControlled) {
+        setControlledOpen?.(next)
+      } else {
+        setUncontrolledOpen(next)
+      }
+    },
+    [isControlled, setControlledOpen]
+  )
 
   const initialName = currentName || session?.user?.name || ""
   const userEmail = email || session?.user?.email || ""
@@ -67,16 +77,7 @@ export function EditProfileDialog({
     setName(initialName)
   }
 
-  // Compute dynamic initials preview as user types
-  const previewInitials = name.trim()
-    ? name
-        .trim()
-        .split(" ")
-        .map((n) => n[0])
-        .join("")
-        .toUpperCase()
-        .slice(0, 2)
-    : "TK"
+  const previewInitials = getInitials(name, "TK")
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -105,7 +106,7 @@ export function EditProfileDialog({
 
       if (res.success) {
         // Sync NextAuth client session
-        await update({ name: res.newName || trimmed })
+        await update({ name: res.data.newName })
         toast.success(res.message)
         setOpen(false)
         router.refresh()
@@ -123,9 +124,9 @@ export function EditProfileDialog({
 
   return (
     <Dialog open={open} onOpenChange={(val) => !isLoading && setOpen(val)}>
-      {trigger && <DialogTrigger render={trigger as React.ReactElement} />}
+      {trigger && <DialogTrigger render={trigger} />}
 
-      <DialogContent className="sm:max-w-[440px] rounded-3xl p-6 border-border/80 shadow-2xl bg-card">
+      <DialogContent className="sm:max-w-110 rounded-3xl p-6 border-border/80 shadow-2xl bg-card">
         <form onSubmit={handleSubmit} className="space-y-5">
           {/* Header */}
           <div className="flex items-center gap-3">
@@ -154,7 +155,7 @@ export function EditProfileDialog({
               <p className="text-xs font-semibold text-foreground truncate">
                 {name.trim() || "Your Name"}
               </p>
-              <p className="text-[11px] text-muted-foreground truncate">{userEmail}</p>
+              <p className="text-2xs text-muted-foreground truncate">{userEmail}</p>
             </div>
           </div>
 
@@ -181,9 +182,9 @@ export function EditProfileDialog({
                 autoFocus
               />
               {error ? (
-                <p className="text-[11px] text-rose-500 font-medium">{error}</p>
+                <p className="text-2xs text-rose-500 font-medium">{error}</p>
               ) : (
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-2xs text-muted-foreground">
                   Between 2 and 50 characters.
                 </p>
               )}
@@ -195,7 +196,7 @@ export function EditProfileDialog({
                 <Label htmlFor="profile-email" className="text-xs font-semibold text-muted-foreground">
                   Email Address
                 </Label>
-                <span className="flex items-center gap-1 text-[10px] text-muted-foreground/70">
+                <span className="flex items-center gap-1 text-micro text-muted-foreground/70">
                   <Lock className="w-2.5 h-2.5" /> Read-only
                 </span>
               </div>

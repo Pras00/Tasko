@@ -1,5 +1,10 @@
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import {
+  Inter,
+  JetBrains_Mono,
+  Bricolage_Grotesque,
+  DM_Sans,
+} from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -12,23 +17,38 @@ const fontSans = Inter({
   display: "swap",
 });
 
+const fontDisplay = Bricolage_Grotesque({
+  variable: "--font-display",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+  display: "swap",
+});
+
+const fontBody = DM_Sans({
+  variable: "--font-serif",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+});
+
 const fontMono = JetBrains_Mono({
   variable: "--font-mono",
   subsets: ["latin"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
   title: {
     template: "%s | Tasko",
-    default: "Tasko - Modern Project & Task Management",
+    default: "Tasko — Calm Project & Kanban Workspaces",
   },
   description:
-    "Tasko is a joyful, modern SaaS project management platform inspired by Mini Trello. Plan work, track deadlines, assign tasks, and monitor project progress.",
-  keywords: ["project management", "kanban", "trello", "task tracker", "productivity"],
+    "Organize team projects on a clear four-stage Kanban board. Assign owners, manage project roles, and catch deadlines two days before they slip.",
+  keywords: ["project management", "kanban", "task tracker", "team workspace"],
   icons: {
     icon: [
       { url: "/icon.svg", type: "image/svg+xml" },
-      { url: "/icon.png", sizes: "32x32", type: "image/png" },
+      { url: "/icon.png", sizes: "192x192", type: "image/png" },
       { url: "/favicon.ico", sizes: "any" },
     ],
     apple: [
@@ -46,7 +66,7 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${fontSans.variable} ${fontMono.variable} font-sans h-full antialiased`}
+      className={`${fontSans.variable} ${fontDisplay.variable} ${fontBody.variable} ${fontMono.variable} font-sans h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-background text-foreground transition-colors duration-300">
         <SessionProvider>

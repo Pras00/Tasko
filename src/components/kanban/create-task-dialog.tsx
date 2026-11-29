@@ -17,22 +17,19 @@ import { Label } from "@/components/ui/label"
 import { createTask } from "@/actions/task-actions"
 import { toast } from "sonner"
 import { Plus, Loader2 } from "lucide-react"
-import { TaskStatus, TaskPriority } from "@prisma/client"
-import { TASK_STATUSES, TASK_PRIORITIES } from "@/lib/constants"
+import type { ProjectMemberWithUser, TaskPriority, TaskStatus } from "@/types"
+import {
+  isTaskPriority,
+  isTaskStatus,
+  TASK_PRIORITIES,
+  TASK_STATUSES,
+} from "@/lib/constants"
 
 interface CreateTaskDialogProps {
   projectId: string
   defaultStatus?: TaskStatus
-  members: Array<{
-    id: string
-    userId: string
-    user: {
-      id: string
-      name: string | null
-      email: string
-    }
-  }>
-  trigger?: React.ReactNode
+  members: ProjectMemberWithUser[]
+  trigger?: React.ReactElement
 }
 
 export function CreateTaskDialog({
@@ -97,9 +94,7 @@ export function CreateTaskDialog({
     >
       <DialogTrigger
         render={
-          trigger ? (
-            (trigger as React.ReactElement)
-          ) : (
+          trigger ?? (
             <Button
               size="sm"
               className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl gap-1.5 shadow-sm text-xs font-semibold"
@@ -110,7 +105,7 @@ export function CreateTaskDialog({
           )
         }
       />
-      <DialogContent className="sm:max-w-[500px] rounded-2xl p-6">
+      <DialogContent className="sm:max-w-lg rounded-2xl p-6">
         <form onSubmit={handleSubmit} className="space-y-4">
           <DialogHeader>
             <DialogTitle className="text-xl">Create New Task</DialogTitle>
@@ -144,7 +139,7 @@ export function CreateTaskDialog({
                 placeholder="Add context, acceptance criteria, or links..."
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="flex min-h-[80px] w-full rounded-xl border border-input bg-background px-3 py-2 text-xs shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                className="flex min-h-20 w-full rounded-xl border border-input bg-background px-3 py-2 text-xs shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 maxLength={2000}
               />
             </div>
@@ -154,7 +149,9 @@ export function CreateTaskDialog({
                 <Label className="text-xs font-semibold">Status</Label>
                 <select
                   value={status}
-                  onChange={(e) => setStatus(e.target.value as TaskStatus)}
+                  onChange={(e) => {
+                    if (isTaskStatus(e.target.value)) setStatus(e.target.value)
+                  }}
                   className="w-full rounded-xl border border-input bg-background px-3 py-2 text-xs font-medium focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 >
                   {TASK_STATUSES.map((s) => (
@@ -169,7 +166,9 @@ export function CreateTaskDialog({
                 <Label className="text-xs font-semibold">Priority</Label>
                 <select
                   value={priority}
-                  onChange={(e) => setPriority(e.target.value as TaskPriority)}
+                  onChange={(e) => {
+                    if (isTaskPriority(e.target.value)) setPriority(e.target.value)
+                  }}
                   className="w-full rounded-xl border border-input bg-background px-3 py-2 text-xs font-medium focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 >
                   {TASK_PRIORITIES.map((p) => (

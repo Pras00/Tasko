@@ -4,6 +4,15 @@ import * as bcrypt from "bcryptjs"
 const prisma = new PrismaClient()
 
 async function main() {
+  if (
+    process.env.NODE_ENV === "production" &&
+    process.env.ALLOW_PROD_SEED !== "true"
+  ) {
+    throw new Error(
+      "Refusing to run destructive seed script in production. Set ALLOW_PROD_SEED=true to override."
+    )
+  }
+
   console.log("🌱 Starting Tasko database seeding...")
 
   // 1. Clean existing data (respecting foreign key order)
@@ -16,7 +25,7 @@ async function main() {
   await prisma.user.deleteMany()
 
   // 2. Hash default password
-  const passwordHash = await bcrypt.hash("password123", 10)
+  const passwordHash = await bcrypt.hash("password123", 12)
 
   // 3. Create Users
   const demoOwner = await prisma.user.create({

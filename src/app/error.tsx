@@ -17,7 +17,7 @@ export default function ErrorPage({
   }, [error])
 
   return (
-    <div className="flex min-h-[70vh] flex-col items-center justify-center p-6 text-center">
+    <div className="flex min-h-svh flex-col items-center justify-center p-6 text-center">
       <div className="rounded-3xl border border-destructive/30 bg-destructive/5 p-8 max-w-md space-y-4">
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-destructive/10 text-destructive">
           <AlertCircle className="w-6 h-6" />

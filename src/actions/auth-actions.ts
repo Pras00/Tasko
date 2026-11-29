@@ -1,25 +1,17 @@
 "use server"
 
 import { prisma } from "@/lib/prisma"
-import { auth } from "@/lib/auth"
+import { requireUser } from "@/lib/authz"
+import { registerSchema, updateNameSchema } from "@/lib/validations/auth"
 import { revalidatePath } from "next/cache"
 import * as bcrypt from "bcryptjs"
-import { z } from "zod"
+import type { ActionResult } from "@/types"
 
-const registerSchema = z.object({
-  name: z.string().min(2, "Name must be at least 2 characters"),
-  email: z.string().email("Invalid email address"),
-  password: z.string().min(6, "Password must be at least 6 characters"),
-})
-
-export type RegisterActionResponse = {
-  success: boolean
-  message: string
-}
+const BCRYPT_ROUNDS = 12
 
 export async function registerUser(
   formData: FormData
-): Promise<RegisterActionResponse> {
+): Promise<ActionResult> {
   try {
     const rawData = {
       name: formData.get("name"),
@@ -36,24 +28,22 @@ export async function registerUser(
     }
 
     const { name, email, password } = validation.data
-    const normalizedEmail = email.toLowerCase().trim()
+    const normalizedEmail = email.toLowerCase()
 
-    // Check if user already exists
     const existingUser = await prisma.user.findUnique({
       where: { email: normalizedEmail },
+      select: { id: true },
     })
 
     if (existingUser) {
       return {
         success: false,
-        message: "An account with this email already exists",
+        message: "Unable to create account with this email. Please sign in or use another email.",
       }
     }
 
-    // Hash password
-    const hashedPassword = await bcrypt.hash(password, 10)
+    const hashedPassword = await bcrypt.hash(password, BCRYPT_ROUNDS)
 
-    // Create user
     await prisma.user.create({
       data: {
         name,
@@ -75,26 +65,12 @@ export async function registerUser(
   }
 }
 
-const updateNameSchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(2, "Name must be at least 2 characters")
-    .max(50, "Name cannot exceed 50 characters"),
-})
-
-export type UpdateProfileResponse = {
-  success: boolean
-  message: string
-  newName?: string
-}
-
 export async function updateProfileName(
   name: string
-): Promise<UpdateProfileResponse> {
+): Promise<ActionResult<{ newName: string }>> {
   try {
-    const session = await auth()
-    if (!session?.user?.id) {
+    const actor = await requireUser()
+    if (!actor) {
       return {
         success: false,
         message: "You must be logged in to update your profile",
@@ -112,8 +88,9 @@ export async function updateProfileName(
     const trimmedName = validation.data.name
 
     const updatedUser = await prisma.user.update({
-      where: { id: session.user.id },
+      where: { id: actor.userId },
       data: { name: trimmedName },
+      select: { name: true },
     })
 
     revalidatePath("/settings")
@@ -123,7 +100,7 @@ export async function updateProfileName(
     return {
       success: true,
       message: "Profile name updated successfully",
-      newName: updatedUser.name || trimmedName,
+      data: { newName: updatedUser.name ?? trimmedName },
     }
   } catch (error) {
     console.error("Update profile name error:", error)

@@ -16,33 +16,18 @@ import { Label } from "@/components/ui/label"
 import { updateTask, deleteTask } from "@/actions/task-actions"
 import { toast } from "sonner"
 import { Trash2, Loader2 } from "lucide-react"
-import { TaskStatus, TaskPriority } from "@prisma/client"
-import { TASK_STATUSES, TASK_PRIORITIES } from "@/lib/constants"
-import { ConfirmDialog } from "@/components/ui/confirm-dialog"
+import type { ProjectMemberWithUser, TaskItem, TaskPriority, TaskStatus } from "@/types"
+import {
+  isTaskPriority,
+  isTaskStatus,
+  TASK_PRIORITIES,
+  TASK_STATUSES,
+} from "@/lib/constants"
+import { ConfirmDialog } from "@/components/shared/confirm-dialog"
 
 interface EditTaskDialogProps {
-  task: {
-    id: string
-    projectId: string
-    title: string
-    description?: string | null
-    status: TaskStatus
-    priority: TaskPriority
-    assigneeId?: string | null
-    deadline?: Date | string | null
-    createdById: string
-    creator?: { name: string | null; email: string } | null
-    createdAt: Date | string
-  }
-  members: Array<{
-    id: string
-    userId: string
-    user: {
-      id: string
-      name: string | null
-      email: string
-    }
-  }>
+  task: TaskItem
+  members: ProjectMemberWithUser[]
   open: boolean
   onOpenChange: (open: boolean) => void
 }
@@ -131,7 +116,7 @@ export function EditTaskDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[520px] rounded-2xl p-6">
+      <DialogContent className="sm:max-w-lg rounded-2xl p-6">
         <form onSubmit={handleUpdate} className="space-y-4">
           <DialogHeader>
             <DialogTitle className="text-xl">Edit Task</DialogTitle>
@@ -163,7 +148,7 @@ export function EditTaskDialog({
                 id="edit-desc"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="flex min-h-[90px] w-full rounded-xl border border-input bg-background px-3 py-2 text-xs shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                className="flex min-h-24 w-full rounded-xl border border-input bg-background px-3 py-2 text-xs shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 maxLength={2000}
               />
             </div>
@@ -173,7 +158,9 @@ export function EditTaskDialog({
                 <Label className="text-xs font-semibold">Status</Label>
                 <select
                   value={status}
-                  onChange={(e) => setStatus(e.target.value as TaskStatus)}
+                  onChange={(e) => {
+                    if (isTaskStatus(e.target.value)) setStatus(e.target.value)
+                  }}
                   className="w-full rounded-xl border border-input bg-background px-3 py-2 text-xs font-medium focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 >
                   {TASK_STATUSES.map((s) => (
@@ -188,7 +175,9 @@ export function EditTaskDialog({
                 <Label className="text-xs font-semibold">Priority</Label>
                 <select
                   value={priority}
-                  onChange={(e) => setPriority(e.target.value as TaskPriority)}
+                  onChange={(e) => {
+                    if (isTaskPriority(e.target.value)) setPriority(e.target.value)
+                  }}
                   className="w-full rounded-xl border border-input bg-background px-3 py-2 text-xs font-medium focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 >
                   {TASK_PRIORITIES.map((p) => (
