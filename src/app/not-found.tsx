@@ -13,7 +13,7 @@ export default function NotFound() {
       </div>
 
       <div className="rounded-3xl border border-border/60 bg-card/60 backdrop-blur-md p-8 sm:p-12 max-w-md shadow-xl">
-        <span className="text-5xl font-black bg-gradient-to-r from-indigo-600 via-violet-600 to-pink-500 bg-clip-text text-transparent">
+        <span className="text-5xl font-black bg-linear-to-r from-indigo-600 via-violet-600 to-pink-500 bg-clip-text text-transparent">
           404
         </span>
         <h2 className="text-xl font-bold mt-3">Page Not Found</h2>
