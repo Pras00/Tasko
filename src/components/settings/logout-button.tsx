@@ -14,7 +14,7 @@ export function LogoutButton() {
       setLoading(true)
       toast.loading("Signing out...", { id: "settings-signout" })
       await signOut({ callbackUrl: "/login" })
-      toast.success("Signed out successfully", { id: "settings-signout" })
+      toast.success("Signed out cleanly", { id: "settings-signout" })
     } catch {
       toast.error("Failed to sign out", { id: "settings-signout" })
       setLoading(false)
@@ -26,14 +26,14 @@ export function LogoutButton() {
       variant="destructive"
       onClick={handleLogout}
       disabled={loading}
-      className="gap-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-sm shadow-rose-600/20"
+      className="gap-2 rounded-full h-10 px-5 text-sm font-semibold bg-destructive hover:bg-destructive/90 text-white cursor-pointer"
     >
       {loading ? (
         <Loader2 className="w-4 h-4 animate-spin" />
       ) : (
         <LogOut className="w-4 h-4" />
       )}
-      <span>Log Out from Tasko</span>
+      <span>Sign out</span>
     </Button>
   )
 }

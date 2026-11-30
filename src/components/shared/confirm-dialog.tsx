@@ -10,7 +10,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
-import { AlertTriangle, Loader2 } from "lucide-react"
+import { Loader2 } from "lucide-react"
 
 interface ConfirmDialogProps {
   open: boolean
@@ -35,40 +35,47 @@ export function ConfirmDialog({
   isLoading = false,
   onConfirm,
 }: ConfirmDialogProps) {
+  const accentDot =
+    variant === "destructive"
+      ? "bg-destructive"
+      : variant === "warning"
+        ? "bg-joy-marigold"
+        : "bg-joy-coral"
+
+  const confirmClass =
+    variant === "destructive"
+      ? "bg-destructive hover:bg-destructive/90 text-white"
+      : variant === "warning"
+        ? "bg-joy-marigold hover:opacity-95 text-joy-ink"
+        : "bg-joy-coral hover:bg-joy-coral-hover text-joy-white"
+
   return (
-    <Dialog open={open} onOpenChange={(val) => !isLoading && onOpenChange(val)}>
-      <DialogContent className="sm:max-w-110 rounded-3xl p-6 border-border/80 shadow-2xl bg-card">
-        <div className="flex flex-col gap-4">
-          <div className="flex items-start gap-4">
-            <div
-              className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 border shadow-xs ${
-                variant === "destructive"
-                  ? "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20"
-                  : variant === "warning"
-                    ? "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20"
-                    : "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20"
-              }`}
-            >
-              <AlertTriangle className="w-5 h-5" />
-            </div>
-
-            <DialogHeader className="gap-1.5 text-left">
-              <DialogTitle className="text-lg font-bold tracking-tight text-foreground">
+    <Dialog
+      open={open}
+      onOpenChange={(val) => !isLoading && onOpenChange(val)}
+    >
+      <DialogContent className="sm:max-w-md rounded-3xl p-6 border-border bg-card shadow-2xl">
+        <div className="space-y-5">
+          <DialogHeader className="space-y-2 text-left">
+            <div className="flex items-center gap-2.5">
+              <span className={`h-2.5 w-2.5 rounded-full shrink-0 ${accentDot}`} />
+              <DialogTitle className="font-heading text-2xl font-bold tracking-tight text-foreground">
                 {title}
+                <span className="text-joy-coral">.</span>
               </DialogTitle>
-              <DialogDescription className="text-xs leading-relaxed text-muted-foreground">
-                {description}
-              </DialogDescription>
-            </DialogHeader>
-          </div>
+            </div>
+            <DialogDescription className="text-sm leading-relaxed text-muted-foreground">
+              {description}
+            </DialogDescription>
+          </DialogHeader>
 
-          <DialogFooter className="pt-2 flex flex-row items-center justify-end gap-2 bg-transparent border-t border-border/40 -mx-6 -mb-6 p-6">
+          <DialogFooter className="flex flex-row items-center justify-end gap-2 pt-1">
             <Button
               type="button"
               variant="outline"
               disabled={isLoading}
               onClick={() => onOpenChange(false)}
-              className="rounded-xl text-xs font-semibold h-9 px-4 cursor-pointer"
+              className="rounded-full text-sm font-semibold h-10 px-5 cursor-pointer"
             >
               {cancelText}
             </Button>
@@ -76,17 +83,11 @@ export function ConfirmDialog({
               type="button"
               disabled={isLoading}
               onClick={onConfirm}
-              className={`rounded-xl text-xs font-semibold h-9 px-4 gap-1.5 cursor-pointer shadow-sm transition-all ${
-                variant === "destructive"
-                  ? "bg-rose-600 hover:bg-rose-700 text-white shadow-rose-500/20"
-                  : variant === "warning"
-                    ? "bg-amber-600 hover:bg-amber-700 text-white shadow-amber-500/20"
-                    : "bg-indigo-600 hover:bg-indigo-700 text-white shadow-indigo-500/20"
-              }`}
+              className={`rounded-full text-sm font-semibold h-10 px-5 gap-2 cursor-pointer transition-all ${confirmClass}`}
             >
               {isLoading ? (
                 <>
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <Loader2 className="w-4 h-4 animate-spin" />
                   <span>Processing...</span>
                 </>
               ) : (

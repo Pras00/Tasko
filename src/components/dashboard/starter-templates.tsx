@@ -8,7 +8,6 @@ import {
   createStarterProject,
   type StarterTemplateId,
 } from "@/actions/project-actions"
-import { CreateProjectDialog } from "@/components/projects/create-project-dialog"
 
 const TEMPLATES: ReadonlyArray<{
   id: StarterTemplateId
@@ -73,20 +72,14 @@ export function StarterTemplates() {
 
   return (
     <section className="rounded-3xl border border-border bg-card p-6 sm:p-8 space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div className="space-y-1.5">
-          <h2 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-            Pick a starter board, or start blank
-            <span className="text-joy-coral">.</span>
-          </h2>
-          <p className="text-sm text-muted-foreground max-w-xl leading-relaxed">
-            Your workspace is fresh and ready. Click any template below to spin
-            up a board in one second, or create your own from scratch.
-          </p>
-        </div>
-        <div className="shrink-0">
-          <CreateProjectDialog />
-        </div>
+      <div className="space-y-1.5">
+        <h2 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+          Pick a starter board<span className="text-joy-coral">.</span>
+        </h2>
+        <p className="text-sm text-muted-foreground max-w-xl leading-relaxed">
+          Click any template below to spin up a pre-filled board in one second,
+          or use <strong className="font-semibold text-foreground">New project</strong> above to start blank.
+        </p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

@@ -1,8 +1,8 @@
 import Link from "next/link"
 import { getProjects } from "@/actions/project-actions"
 import { CreateProjectDialog } from "@/components/projects/create-project-dialog"
-import { StarterTemplates } from "@/components/dashboard/starter-templates"
-import { Users, CheckCircle2, ArrowUpRight } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { Users, CheckCircle2, ArrowUpRight, ArrowRight, Plus } from "lucide-react"
 import { auth } from "@/lib/auth"
 import { redirect } from "next/navigation"
 
@@ -33,10 +33,10 @@ export default async function ProjectsPage() {
             Keep every team project and personal board neatly separated.
           </p>
         </div>
-        <CreateProjectDialog />
+        {projects.length > 0 && <CreateProjectDialog />}
       </div>
 
-      {/* Projects Grid OR Friendly Starter Templates */}
+      {/* Projects Grid OR Focused Directory Empty State */}
       {projects.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {projects.map((project, idx) => {
@@ -110,7 +110,42 @@ export default async function ProjectsPage() {
           })}
         </div>
       ) : (
-        <StarterTemplates />
+        <section className="rounded-3xl border border-dashed border-border bg-card/70 px-6 py-16 sm:py-20 text-center flex flex-col items-center justify-center space-y-5">
+          <div className="flex items-center gap-2">
+            <span className="h-2.5 w-2.5 rounded-full bg-joy-coral" />
+            <span className="h-2.5 w-2.5 rounded-full bg-joy-cobalt" />
+            <span className="h-2.5 w-2.5 rounded-full bg-joy-marigold" />
+            <span className="h-2.5 w-2.5 rounded-full bg-joy-emerald" />
+          </div>
+
+          <div className="space-y-2 max-w-md">
+            <h2 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+              No boards yet<span className="text-joy-coral">.</span>
+            </h2>
+            <p className="text-sm text-muted-foreground leading-relaxed">
+              Create your first blank project board to start organizing tasks,
+              deadlines, and teammates in one calm place.
+            </p>
+          </div>
+
+          <div className="flex flex-col sm:flex-row items-center gap-3 pt-1">
+            <CreateProjectDialog
+              trigger={
+                <Button className="bg-joy-coral hover:bg-joy-coral-hover text-joy-white gap-2 rounded-full h-11 px-6 text-sm font-semibold cursor-pointer">
+                  <Plus className="w-4 h-4" />
+                  <span>Create your first board</span>
+                </Button>
+              }
+            />
+            <Link
+              href="/dashboard"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted-foreground hover:text-joy-coral transition-colors px-3 py-2"
+            >
+              <span>or pick a starter template on Home</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+        </section>
       )}
     </div>
   )

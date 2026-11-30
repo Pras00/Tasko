@@ -18,7 +18,7 @@ import { Label } from "@/components/ui/label"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { updateProfileName } from "@/actions/auth-actions"
 import { toast } from "sonner"
-import { Loader2, UserPen, Check, Lock } from "lucide-react"
+import { Loader2, Lock } from "lucide-react"
 import { getInitials } from "@/lib/utils"
 
 interface EditProfileDialogProps {
@@ -65,7 +65,6 @@ export function EditProfileDialog({
   const [isLoading, setIsLoading] = React.useState(false)
   const [error, setError] = React.useState("")
 
-  // Sync state during render when open transitions to true or initialName changes
   if (open !== prevOpen) {
     setPrevOpen(open)
     if (open) {
@@ -105,7 +104,6 @@ export function EditProfileDialog({
       const res = await updateProfileName(trimmed)
 
       if (res.success) {
-        // Sync NextAuth client session
         await update({ name: res.data.newName })
         toast.success(res.message)
         setOpen(false)
@@ -126,45 +124,39 @@ export function EditProfileDialog({
     <Dialog open={open} onOpenChange={(val) => !isLoading && setOpen(val)}>
       {trigger && <DialogTrigger render={trigger} />}
 
-      <DialogContent className="sm:max-w-110 rounded-3xl p-6 border-border/80 shadow-2xl bg-card">
+      <DialogContent className="sm:max-w-md rounded-3xl p-6 border-border shadow-2xl bg-card">
         <form onSubmit={handleSubmit} className="space-y-5">
-          {/* Header */}
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl flex items-center justify-center bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 shadow-xs shrink-0">
-              <UserPen className="w-5 h-5" />
-            </div>
-            <DialogHeader className="gap-0.5 text-left">
-              <DialogTitle className="text-lg font-bold tracking-tight text-foreground">
-                Edit Profile Name
-              </DialogTitle>
-              <DialogDescription className="text-xs text-muted-foreground">
-                Update how your name appears on cards, activity, and team boards.
-              </DialogDescription>
-            </DialogHeader>
-          </div>
+          <DialogHeader className="space-y-1 text-left">
+            <DialogTitle className="font-heading text-2xl font-bold tracking-tight text-foreground">
+              Edit profile name<span className="text-joy-coral">.</span>
+            </DialogTitle>
+            <DialogDescription className="text-sm text-muted-foreground">
+              Update how your name appears on cards and shared boards.
+            </DialogDescription>
+          </DialogHeader>
 
-          {/* Live Avatar Preview Card */}
-          <div className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-muted/30 border border-border/40">
-            <Avatar className="h-12 w-12 rounded-xl border border-border/60 shadow-xs shrink-0">
+          {/* Live Avatar Preview */}
+          <div className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-muted/50 border border-border/70">
+            <Avatar className="h-12 w-12 rounded-full border border-border shrink-0">
               <AvatarImage src={userImage} alt={name || "User"} />
-              <AvatarFallback className="bg-gradient-to-tr from-indigo-600 via-indigo-500 to-violet-600 text-white font-bold text-sm rounded-xl transition-all">
+              <AvatarFallback className="bg-joy-coral text-joy-white font-heading font-bold text-sm rounded-full">
                 {previewInitials}
               </AvatarFallback>
             </Avatar>
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-semibold text-foreground truncate">
+              <p className="font-heading text-sm font-bold text-foreground truncate">
                 {name.trim() || "Your Name"}
               </p>
-              <p className="text-2xs text-muted-foreground truncate">{userEmail}</p>
+              <p className="text-xs text-muted-foreground truncate">
+                {userEmail}
+              </p>
             </div>
           </div>
 
-          {/* Form Fields */}
-          <div className="space-y-3.5">
-            {/* Display Name Input */}
+          <div className="space-y-4">
             <div className="space-y-1.5">
-              <Label htmlFor="profile-name" className="text-xs font-semibold text-foreground">
-                Display Name <span className="text-rose-500">*</span>
+              <Label htmlFor="profile-name" className="text-sm font-semibold">
+                Display name
               </Label>
               <Input
                 id="profile-name"
@@ -176,65 +168,65 @@ export function EditProfileDialog({
                 placeholder="Enter your full name"
                 disabled={isLoading}
                 maxLength={50}
-                className={`rounded-xl text-xs bg-background h-10 ${
-                  error ? "border-rose-500 focus-visible:ring-rose-500" : ""
+                className={`rounded-xl text-sm bg-background h-11 ${
+                  error ? "border-destructive focus-visible:ring-destructive" : ""
                 }`}
                 autoFocus
               />
               {error ? (
-                <p className="text-2xs text-rose-500 font-medium">{error}</p>
+                <p className="text-xs text-destructive font-medium">{error}</p>
               ) : (
-                <p className="text-2xs text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   Between 2 and 50 characters.
                 </p>
               )}
             </div>
 
-            {/* Read-Only Email Field */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <Label htmlFor="profile-email" className="text-xs font-semibold text-muted-foreground">
-                  Email Address
+                <Label
+                  htmlFor="profile-email"
+                  className="text-sm font-semibold text-muted-foreground"
+                >
+                  Email address
                 </Label>
-                <span className="flex items-center gap-1 text-micro text-muted-foreground/70">
-                  <Lock className="w-2.5 h-2.5" /> Read-only
+                <span className="inline-flex items-center gap-1 text-2xs text-muted-foreground">
+                  <Lock className="w-3 h-3" /> Read-only
                 </span>
               </div>
               <Input
                 id="profile-email"
                 value={userEmail}
                 disabled
-                className="rounded-xl text-xs bg-muted/40 text-muted-foreground cursor-not-allowed h-10"
+                className="rounded-xl text-sm bg-muted/50 text-muted-foreground cursor-not-allowed h-11"
               />
             </div>
           </div>
 
-          {/* Footer Actions */}
-          <DialogFooter className="pt-3 border-t border-border/40 flex flex-row items-center justify-end gap-2 bg-transparent -mx-6 -mb-6 p-6">
+          <DialogFooter className="flex flex-row items-center justify-end gap-2 pt-1">
             <Button
               type="button"
               variant="outline"
               disabled={isLoading}
               onClick={() => setOpen(false)}
-              className="rounded-xl text-xs font-semibold h-9 px-4 cursor-pointer"
+              className="rounded-full text-sm font-semibold h-10 px-5 cursor-pointer"
             >
               Cancel
             </Button>
             <Button
               type="submit"
-              disabled={isLoading || !name.trim() || name.trim() === initialName}
-              className="rounded-xl text-xs font-semibold h-9 px-4 gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm shadow-indigo-500/20 cursor-pointer transition-all"
+              disabled={
+                isLoading || !name.trim() || name.trim() === initialName
+              }
+              className="rounded-full text-sm font-semibold h-10 px-6 gap-2 bg-joy-coral hover:bg-joy-coral-hover text-joy-white cursor-pointer"
             >
               {isLoading ? (
                 <>
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <Loader2 className="w-4 h-4 animate-spin" />
                   <span>Saving...</span>
                 </>
               ) : (
-                <>
-                  <Check className="w-3.5 h-3.5" />
-                  <span>Save Changes</span>
-                </>
+                <span>Save changes</span>
               )}
             </Button>
           </DialogFooter>
