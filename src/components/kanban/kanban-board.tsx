@@ -177,16 +177,25 @@ export function KanbanBoard({
           return (
             <div
               key={statusColumn.id}
-              className="flex flex-col rounded-xl border border-border/70 bg-muted/30 p-3 shadow-2xs transition-colors"
+              className="flex flex-col rounded-3xl border border-border bg-card shadow-xs overflow-hidden transition-colors"
             >
-              {/* Column Header */}
-              <div className="flex items-center justify-between pb-2.5 px-1 border-b border-border/40 mb-2.5">
-                <div className="flex items-center gap-2">
-                  <span className={`w-2 h-2 rounded-full ${statusColumn.dotClass}`} />
-                  <h3 className="font-semibold text-xs uppercase tracking-wider text-foreground">
+              {/* Crisp Top Stage Color Bar */}
+              <div className={`h-1.5 w-full ${statusColumn.dotClass}`} />
+
+              {/* Column Header with Soft Tinted Wash */}
+              <div
+                className={`flex items-center justify-between px-4 py-3 border-b border-border/70 ${statusColumn.bgLight}`}
+              >
+                <div className="flex items-center gap-2.5">
+                  <span
+                    className={`w-2.5 h-2.5 rounded-full shrink-0 ${statusColumn.dotClass}`}
+                  />
+                  <h3 className="font-heading font-bold text-sm text-foreground">
                     {statusColumn.title}
                   </h3>
-                  <span className="flex h-4 min-w-4 px-1 items-center justify-center rounded-md bg-background text-micro font-mono tabular-nums font-semibold text-muted-foreground border border-border/60">
+                  <span
+                    className={`inline-flex h-5 min-w-5 px-2 items-center justify-center rounded-full border text-xs tabular font-bold ${statusColumn.badgeClass}`}
+                  >
                     {columnTasks.length}
                   </span>
                 </div>
@@ -199,72 +208,84 @@ export function KanbanBoard({
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-6 w-6 rounded-md text-muted-foreground hover:text-foreground"
+                      className="h-7 w-7 rounded-full text-muted-foreground hover:text-foreground hover:bg-card cursor-pointer"
                       title={`Add task to ${statusColumn.title}`}
+                      aria-label={`Add task to ${statusColumn.title}`}
                     >
-                      <Plus className="w-3.5 h-3.5" />
+                      <Plus className="w-4 h-4" />
                     </Button>
                   }
                 />
               </div>
 
               {/* Droppable Column Area */}
-              <Droppable droppableId={statusColumn.id}>
-                {(provided, snapshot) => (
-                  <div
-                    ref={provided.innerRef}
-                    {...provided.droppableProps}
-                    className={`flex flex-col gap-2.5 min-h-96 rounded-lg p-1 transition-colors ${
-                      snapshot.isDraggingOver
-                        ? "bg-accent/40 ring-1 ring-border ring-dashed"
-                        : ""
-                    }`}
-                  >
-                    {columnTasks.map((task, index) => (
-                      <Draggable key={task.id} draggableId={task.id} index={index}>
-                        {(dragProvided, dragSnapshot) => (
-                          <div
-                            ref={dragProvided.innerRef}
-                            {...dragProvided.draggableProps}
-                            {...dragProvided.dragHandleProps}
-                            style={{
-                              ...dragProvided.draggableProps.style,
-                              ...(dragSnapshot.isDragging ? { zIndex: 99999 } : {}),
-                            }}
-                          >
-                            <TaskCard
-                              task={task}
-                              members={members}
-                              isDragging={dragSnapshot.isDragging}
-                            />
-                          </div>
-                        )}
-                      </Draggable>
-                    ))}
-                    {provided.placeholder}
-
-                    {columnTasks.length === 0 && !snapshot.isDraggingOver && (
-                      <div className="flex flex-1 flex-col items-center justify-center rounded-lg border border-dashed border-border/60 p-6 text-center">
-                        <p className="text-xs text-muted-foreground">No tasks</p>
-                        <CreateTaskDialog
-                          projectId={projectId}
-                          defaultStatus={statusColumn.id}
-                          members={members}
-                          trigger={
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="mt-1 text-xs font-semibold text-primary hover:underline p-0 h-auto"
+              <div className="p-3">
+                <Droppable droppableId={statusColumn.id}>
+                  {(provided, snapshot) => (
+                    <div
+                      ref={provided.innerRef}
+                      {...provided.droppableProps}
+                      className={`flex flex-col gap-3 min-h-88 rounded-2xl p-1.5 transition-all ${
+                        snapshot.isDraggingOver
+                          ? `${statusColumn.bgLight} ring-2 ring-joy-coral/40`
+                          : "bg-muted/45"
+                      }`}
+                    >
+                      {columnTasks.map((task, index) => (
+                        <Draggable
+                          key={task.id}
+                          draggableId={task.id}
+                          index={index}
+                        >
+                          {(dragProvided, dragSnapshot) => (
+                            <div
+                              ref={dragProvided.innerRef}
+                              {...dragProvided.draggableProps}
+                              {...dragProvided.dragHandleProps}
+                              style={{
+                                ...dragProvided.draggableProps.style,
+                                ...(dragSnapshot.isDragging
+                                  ? { zIndex: 99999 }
+                                  : {}),
+                              }}
                             >
-                              + Add task
-                            </Button>
-                          }
-                        />
-                      </div>
-                    )}
-                  </div>
-                )}
-              </Droppable>
+                              <TaskCard
+                                task={task}
+                                members={members}
+                                isDragging={dragSnapshot.isDragging}
+                              />
+                            </div>
+                          )}
+                        </Draggable>
+                      ))}
+                      {provided.placeholder}
+
+                      {columnTasks.length === 0 && !snapshot.isDraggingOver && (
+                        <div className="flex flex-1 flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card/60 p-6 text-center gap-2">
+                          <p className="text-sm font-medium text-muted-foreground">
+                            No tasks here yet
+                          </p>
+                          <CreateTaskDialog
+                            projectId={projectId}
+                            defaultStatus={statusColumn.id}
+                            members={members}
+                            trigger={
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="rounded-full h-8 px-3.5 text-xs font-semibold border-border hover:border-joy-coral/50 hover:text-joy-coral gap-1 cursor-pointer"
+                              >
+                                <Plus className="w-3.5 h-3.5" />
+                                <span>Add task</span>
+                              </Button>
+                            }
+                          />
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </Droppable>
+              </div>
             </div>
           )
         })}

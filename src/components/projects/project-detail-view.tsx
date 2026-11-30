@@ -23,11 +23,11 @@ import { leaveProject } from "@/actions/member-actions"
 import { toast } from "sonner"
 import type { ProjectDetail, TaskPriority } from "@/types"
 import {
-  isTaskPriority,
   PROJECT_ROLES,
   TASK_PRIORITIES,
 } from "@/lib/constants"
 import { ConfirmDialog } from "@/components/shared/confirm-dialog"
+import { CustomSelect } from "@/components/shared/custom-select"
 
 interface ProjectDetailViewProps {
   project: ProjectDetail
@@ -246,39 +246,44 @@ export function ProjectDetailView({ project }: ProjectDetailViewProps) {
             <span className="hidden md:inline">Filter:</span>
           </div>
 
-          <select
-            aria-label="Filter by priority"
+          <CustomSelect
             value={priorityFilter}
-            onChange={(e) => {
-              const val = e.target.value
-              setPriorityFilter(
-                val === "ALL" || !isTaskPriority(val) ? "ALL" : val
-              )
-            }}
-            className="h-9 rounded-full border border-border bg-background px-3.5 text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-joy-coral/25 cursor-pointer"
-          >
-            <option value="ALL">All priorities</option>
-            {TASK_PRIORITIES.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.label}
-              </option>
-            ))}
-          </select>
+            onChange={setPriorityFilter}
+            variant="pill"
+            align="right"
+            ariaLabel="Filter by priority"
+            options={[
+              { value: "ALL", label: "All priorities" },
+              ...TASK_PRIORITIES.map((p) => ({
+                value: p.id,
+                label: p.label,
+                dotClass:
+                  p.id === "URGENT"
+                    ? "bg-joy-coral"
+                    : p.id === "HIGH"
+                      ? "bg-joy-marigold"
+                      : p.id === "MEDIUM"
+                        ? "bg-joy-cobalt"
+                        : "bg-muted-foreground/50",
+              })),
+            ]}
+          />
 
-          <select
-            aria-label="Filter by assignee"
+          <CustomSelect
             value={assigneeFilter}
-            onChange={(e) => setAssigneeFilter(e.target.value)}
-            className="h-9 rounded-full border border-border bg-background px-3.5 text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-joy-coral/25 cursor-pointer"
-          >
-            <option value="ALL">Everyone</option>
-            <option value="UNASSIGNED">Unassigned</option>
-            {project.members.map((m) => (
-              <option key={m.userId} value={m.userId}>
-                {m.user.name || m.user.email}
-              </option>
-            ))}
-          </select>
+            onChange={setAssigneeFilter}
+            variant="pill"
+            align="right"
+            ariaLabel="Filter by assignee"
+            options={[
+              { value: "ALL", label: "Everyone" },
+              { value: "UNASSIGNED", label: "Unassigned" },
+              ...project.members.map((m) => ({
+                value: m.userId,
+                label: m.user.name || m.user.email,
+              })),
+            ]}
+          />
 
           {hasActiveFilters && (
             <button

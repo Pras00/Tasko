@@ -12,9 +12,11 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
-import { Badge } from "@/components/ui/badge"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { addProjectMember, removeProjectMember } from "@/actions/member-actions"
+import {
+  addProjectMember,
+  removeProjectMember,
+} from "@/actions/member-actions"
 import { toast } from "sonner"
 import { Users, UserPlus, Trash2, Loader2 } from "lucide-react"
 import type {
@@ -22,8 +24,9 @@ import type {
   ProjectMemberWithUser,
   ProjectRole,
 } from "@/types"
-import { isAssignableProjectRole, PROJECT_ROLES } from "@/lib/constants"
+import { PROJECT_ROLES } from "@/lib/constants"
 import { getInitials } from "@/lib/utils"
+import { CustomSelect } from "@/components/shared/custom-select"
 
 interface ManageMembersDialogProps {
   projectId: string
@@ -32,6 +35,15 @@ interface ManageMembersDialogProps {
   ownerId: string
   trigger?: React.ReactElement
 }
+
+const INVITE_ROLE_OPTIONS: ReadonlyArray<{
+  value: AssignableProjectRole
+  label: string
+  dotClass: string
+}> = [
+  { value: "MEMBER", label: "Member", dotClass: "bg-joy-emerald" },
+  { value: "ADMIN", label: "Admin", dotClass: "bg-joy-cobalt" },
+]
 
 export function ManageMembersDialog({
   projectId,
@@ -97,66 +109,68 @@ export function ManageMembersDialog({
       <DialogTrigger
         render={
           trigger ?? (
-            <Button variant="outline" size="sm" className="gap-1.5 rounded-xl border-border/80">
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-1.5 rounded-full h-9 px-3.5 text-xs font-semibold border-border cursor-pointer"
+            >
               <Users className="w-3.5 h-3.5" />
               <span>Members ({members.length})</span>
             </Button>
           )
         }
       />
-      <DialogContent className="sm:max-w-lg rounded-2xl p-6">
+      <DialogContent className="sm:max-w-lg rounded-3xl p-6 overflow-visible">
         <DialogHeader>
-          <div className="flex items-center gap-2 mb-1">
-            <div className="p-2 rounded-xl bg-violet-500/10 text-violet-600 dark:text-violet-400">
-              <Users className="w-5 h-5" />
-            </div>
-            <DialogTitle className="text-xl">Project Members</DialogTitle>
-          </div>
-          <DialogDescription className="text-xs">
-            Manage who has access to this project board and their respective roles.
+          <DialogTitle className="font-heading text-2xl font-bold tracking-tight">
+            Project members<span className="text-joy-coral">.</span>
+          </DialogTitle>
+          <DialogDescription className="text-sm">
+            Invite teammates by email and manage who has access to this board.
           </DialogDescription>
         </DialogHeader>
 
         {canManage && (
-          <form onSubmit={handleAddMember} className="mt-3 p-4 rounded-xl border border-border/70 bg-accent/30 space-y-3">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
-              <UserPlus className="w-4 h-4 text-indigo-500" />
-              <span>Invite New Member</span>
+          <form
+            onSubmit={handleAddMember}
+            className="mt-3 p-4 rounded-2xl border border-border bg-muted/45 space-y-3"
+          >
+            <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+              <UserPlus className="w-4 h-4 text-joy-coral" />
+              <span>Invite a teammate</span>
             </div>
             <div className="flex flex-col sm:flex-row gap-2">
               <Input
                 type="email"
-                placeholder="User's email (e.g. sarah@tasko.dev)"
+                placeholder="teammate@company.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                className="rounded-xl text-xs flex-1"
+                className="rounded-xl h-10 text-sm flex-1 bg-background"
               />
-              <select
+              <CustomSelect
                 value={role}
-                onChange={(e) => {
-                  if (isAssignableProjectRole(e.target.value)) {
-                    setRole(e.target.value)
-                  }
-                }}
-                className="rounded-xl border border-input bg-background px-3 py-1.5 text-xs font-medium focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-              >
-                <option value="MEMBER">Member</option>
-                <option value="ADMIN">Admin</option>
-              </select>
+                onChange={setRole}
+                options={INVITE_ROLE_OPTIONS}
+                ariaLabel="Member role"
+                className="sm:w-32 shrink-0"
+              />
               <Button
                 type="submit"
                 disabled={isAdding}
-                size="sm"
-                className="rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shrink-0"
+                className="rounded-full h-10 px-5 bg-joy-coral hover:bg-joy-coral-hover text-joy-white text-sm font-semibold shrink-0 cursor-pointer"
               >
-                {isAdding ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : "Invite"}
+                {isAdding ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  "Invite"
+                )}
               </Button>
             </div>
           </form>
         )}
 
-        <div className="mt-4 space-y-2.5 max-h-75 overflow-y-auto pr-1">
+        <div className="mt-4 space-y-2.5 max-h-72 overflow-y-auto pr-1">
           {members.map((member) => {
             const roleMeta = PROJECT_ROLES.find((r) => r.id === member.role)
             const isOwner = member.userId === ownerId
@@ -169,32 +183,31 @@ export function ManageMembersDialog({
             return (
               <div
                 key={member.id}
-                className="flex items-center justify-between p-2.5 rounded-xl border border-border/50 bg-card/60 hover:bg-accent/40 transition-colors"
+                className="flex items-center justify-between gap-3 p-3 rounded-2xl border border-border/70 bg-card hover:bg-accent/40 transition-colors"
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <Avatar className="h-8 w-8 rounded-xl ring-1 ring-border">
+                  <Avatar className="h-9 w-9 rounded-full ring-1 ring-border shrink-0">
                     <AvatarImage src={member.user.image || ""} />
-                    <AvatarFallback className="bg-indigo-600/10 text-indigo-600 dark:text-indigo-400 font-bold text-xs rounded-xl">
+                    <AvatarFallback className="bg-joy-coral/15 text-joy-coral font-heading font-bold text-xs rounded-full">
                       {initials}
                     </AvatarFallback>
                   </Avatar>
                   <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      <p className="text-xs font-semibold truncate">{member.user.name || "Member"}</p>
-                      {isOwner && (
-                        <span className="text-micro font-bold text-amber-500 bg-amber-500/10 px-1.5 py-0.5 rounded-md">
-                          Owner
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-2xs text-muted-foreground truncate">{member.user.email}</p>
+                    <p className="text-sm font-semibold text-foreground truncate">
+                      {member.user.name || "Member"}
+                    </p>
+                    <p className="text-xs text-muted-foreground truncate">
+                      {member.user.email}
+                    </p>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2">
-                  <Badge variant="outline" className={`text-micro font-semibold ${roleMeta?.badgeClass}`}>
-                    {member.role}
-                  </Badge>
+                <div className="flex items-center gap-2 shrink-0">
+                  <span
+                    className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${roleMeta?.badgeClass}`}
+                  >
+                    {roleMeta?.label ?? member.role}
+                  </span>
 
                   {canRemoveTarget && (
                     <Button
@@ -202,13 +215,14 @@ export function ManageMembersDialog({
                       size="icon"
                       disabled={removingId === member.userId}
                       onClick={() => handleRemoveMember(member.userId)}
-                      className="h-7 w-7 rounded-lg text-muted-foreground hover:text-rose-600 hover:bg-rose-500/10"
+                      className="h-8 w-8 rounded-full text-muted-foreground hover:text-rose-600 hover:bg-rose-500/10 cursor-pointer"
                       title="Remove member"
+                      aria-label="Remove member"
                     >
                       {removingId === member.userId ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        <Loader2 className="w-4 h-4 animate-spin" />
                       ) : (
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <Trash2 className="w-4 h-4" />
                       )}
                     </Button>
                   )}

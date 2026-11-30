@@ -16,20 +16,29 @@ import { Label } from "@/components/ui/label"
 import { updateTask, deleteTask } from "@/actions/task-actions"
 import { toast } from "sonner"
 import { Trash2, Loader2 } from "lucide-react"
-import type { ProjectMemberWithUser, TaskItem, TaskPriority, TaskStatus } from "@/types"
-import {
-  isTaskPriority,
-  isTaskStatus,
-  TASK_PRIORITIES,
-  TASK_STATUSES,
-} from "@/lib/constants"
+import type {
+  ProjectMemberWithUser,
+  TaskItem,
+  TaskPriority,
+  TaskStatus,
+} from "@/types"
+import { TASK_PRIORITIES, TASK_STATUSES } from "@/lib/constants"
 import { ConfirmDialog } from "@/components/shared/confirm-dialog"
+import { CustomSelect } from "@/components/shared/custom-select"
+import { CustomDatePicker } from "@/components/shared/custom-date-picker"
 
 interface EditTaskDialogProps {
   task: TaskItem
   members: ProjectMemberWithUser[]
   open: boolean
   onOpenChange: (open: boolean) => void
+}
+
+const PRIORITY_DOTS: Record<TaskPriority, string> = {
+  LOW: "bg-muted-foreground/50",
+  MEDIUM: "bg-joy-cobalt",
+  HIGH: "bg-joy-marigold",
+  URGENT: "bg-joy-coral",
 }
 
 export function EditTaskDialog({
@@ -43,7 +52,9 @@ export function EditTaskDialog({
   const [description, setDescription] = React.useState(task.description || "")
   const [status, setStatus] = React.useState<TaskStatus>(task.status)
   const [priority, setPriority] = React.useState<TaskPriority>(task.priority)
-  const [assigneeId, setAssigneeId] = React.useState<string>(task.assigneeId || "")
+  const [assigneeId, setAssigneeId] = React.useState<string>(
+    task.assigneeId || ""
+  )
   const [deadline, setDeadline] = React.useState<string>(
     task.deadline ? new Date(task.deadline).toISOString().split("T")[0] : ""
   )
@@ -59,8 +70,30 @@ export function EditTaskDialog({
     setStatus(task.status)
     setPriority(task.priority)
     setAssigneeId(task.assigneeId || "")
-    setDeadline(task.deadline ? new Date(task.deadline).toISOString().split("T")[0] : "")
+    setDeadline(
+      task.deadline ? new Date(task.deadline).toISOString().split("T")[0] : ""
+    )
   }
+
+  const statusOptions = TASK_STATUSES.map((s) => ({
+    value: s.id,
+    label: s.title,
+    dotClass: s.dotClass,
+  }))
+
+  const priorityOptions = TASK_PRIORITIES.map((p) => ({
+    value: p.id,
+    label: p.label,
+    dotClass: PRIORITY_DOTS[p.id],
+  }))
+
+  const assigneeOptions = [
+    { value: "", label: "Unassigned" },
+    ...members.map((m) => ({
+      value: m.userId,
+      label: m.user.name || m.user.email,
+    })),
+  ]
 
   const handleUpdate = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -116,145 +149,127 @@ export function EditTaskDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg rounded-2xl p-6">
-        <form onSubmit={handleUpdate} className="space-y-4">
+      <DialogContent className="sm:max-w-lg rounded-3xl p-6 overflow-visible">
+        <form onSubmit={handleUpdate} className="space-y-5">
           <DialogHeader>
-            <DialogTitle className="text-xl">Edit Task</DialogTitle>
-            <DialogDescription className="text-xs">
-              Update task information, change status, or assign to a team member.
+            <DialogTitle className="font-heading text-2xl font-bold tracking-tight">
+              Edit task<span className="text-joy-coral">.</span>
+            </DialogTitle>
+            <DialogDescription className="text-sm">
+              Update task details, stage, priority, owner, or due date.
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-3.5 py-1">
+          <div className="space-y-4">
             <div className="space-y-1.5">
-              <Label htmlFor="edit-title" className="text-xs font-semibold">
-                Task Title
+              <Label htmlFor="edit-title" className="text-sm font-semibold">
+                Task title
               </Label>
               <Input
                 id="edit-title"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 required
-                className="rounded-xl"
+                className="h-11 rounded-xl text-sm"
                 maxLength={200}
               />
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="edit-desc" className="text-xs font-semibold">
+              <Label htmlFor="edit-desc" className="text-sm font-semibold">
                 Description
               </Label>
               <textarea
                 id="edit-desc"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="flex min-h-24 w-full rounded-xl border border-input bg-background px-3 py-2 text-xs shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                className="flex min-h-22 w-full rounded-xl border border-input bg-background px-3.5 py-2.5 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-joy-coral/25 focus-visible:border-joy-coral transition-all"
                 maxLength={2000}
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div className="space-y-1.5">
-                <Label className="text-xs font-semibold">Status</Label>
-                <select
+                <Label className="text-sm font-semibold">Stage</Label>
+                <CustomSelect
                   value={status}
-                  onChange={(e) => {
-                    if (isTaskStatus(e.target.value)) setStatus(e.target.value)
-                  }}
-                  className="w-full rounded-xl border border-input bg-background px-3 py-2 text-xs font-medium focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                >
-                  {TASK_STATUSES.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.title}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setStatus}
+                  options={statusOptions}
+                  ariaLabel="Task stage"
+                />
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-xs font-semibold">Priority</Label>
-                <select
+                <Label className="text-sm font-semibold">Priority</Label>
+                <CustomSelect
                   value={priority}
-                  onChange={(e) => {
-                    if (isTaskPriority(e.target.value)) setPriority(e.target.value)
-                  }}
-                  className="w-full rounded-xl border border-input bg-background px-3 py-2 text-xs font-medium focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                >
-                  {TASK_PRIORITIES.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.label}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setPriority}
+                  options={priorityOptions}
+                  ariaLabel="Task priority"
+                />
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div className="space-y-1.5">
-                <Label className="text-xs font-semibold">Assignee</Label>
-                <select
+                <Label className="text-sm font-semibold">Assignee</Label>
+                <CustomSelect
                   value={assigneeId}
-                  onChange={(e) => setAssigneeId(e.target.value)}
-                  className="w-full rounded-xl border border-input bg-background px-3 py-2 text-xs font-medium focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                >
-                  <option value="">Unassigned</option>
-                  {members.map((m) => (
-                    <option key={m.userId} value={m.userId}>
-                      {m.user.name || m.user.email}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setAssigneeId}
+                  options={assigneeOptions}
+                  ariaLabel="Task assignee"
+                />
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-xs font-semibold">Deadline</Label>
-                <Input
-                  type="date"
+                <Label className="text-sm font-semibold">Due date</Label>
+                <CustomDatePicker
                   value={deadline}
-                  onChange={(e) => setDeadline(e.target.value)}
-                  className="rounded-xl text-xs"
+                  onChange={setDeadline}
+                  placeholder="Pick a due date"
+                  ariaLabel="Task due date"
                 />
               </div>
             </div>
           </div>
 
-          <DialogFooter className="flex items-center justify-between gap-2 pt-2 border-t border-border/40">
+          <DialogFooter className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2 pt-3 border-t border-border/60">
             <Button
               type="button"
               variant="ghost"
               disabled={isDeleting}
               onClick={() => setDeleteConfirmOpen(true)}
-              className="text-xs text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 gap-1.5 rounded-xl cursor-pointer"
+              className="text-sm text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 gap-1.5 rounded-full h-10 px-4 cursor-pointer"
             >
               {isDeleting ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                <Loader2 className="w-4 h-4 animate-spin" />
               ) : (
-                <Trash2 className="w-3.5 h-3.5" />
+                <Trash2 className="w-4 h-4" />
               )}
-              <span>Delete Task</span>
+              <span>Delete task</span>
             </Button>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center justify-end gap-2">
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => onOpenChange(false)}
-                className="rounded-xl text-xs"
+                className="rounded-full h-10 px-5 text-sm cursor-pointer"
               >
                 Cancel
               </Button>
               <Button
                 type="submit"
                 disabled={isLoading}
-                className="rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs gap-1.5 cursor-pointer"
+                className="rounded-full h-10 px-6 bg-joy-coral hover:bg-joy-coral-hover text-joy-white font-semibold text-sm gap-2 cursor-pointer"
               >
                 {isLoading ? (
                   <>
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <Loader2 className="w-4 h-4 animate-spin" />
                     <span>Saving...</span>
                   </>
                 ) : (
-                  <span>Save Changes</span>
+                  <span>Save changes</span>
                 )}
               </Button>
             </div>
@@ -268,10 +283,14 @@ export function EditTaskDialog({
         title="Delete Task"
         description={
           <>
-            Are you sure you want to delete <strong className="text-foreground font-semibold">&ldquo;{task.title}&rdquo;</strong>? This action cannot be undone and will permanently remove this task.
+            Are you sure you want to delete{" "}
+            <strong className="text-foreground font-semibold">
+              &ldquo;{task.title}&rdquo;
+            </strong>
+            ? This action cannot be undone.
           </>
         }
-        confirmText="Delete Task"
+        confirmText="Delete task"
         isLoading={isDeleting}
         onConfirm={handleDeleteConfirm}
       />

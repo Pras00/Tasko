@@ -19,6 +19,17 @@ export function DashboardShell({
   projects = [],
 }: DashboardShellProps) {
   const [mobileOpen, setMobileOpen] = React.useState(false)
+  const [scrolled, setScrolled] = React.useState(false)
+
+  React.useEffect(() => {
+    const onScroll = () => {
+      const next = window.scrollY > 8
+      setScrolled((prev) => (prev === next ? prev : next))
+    }
+    onScroll()
+    window.addEventListener("scroll", onScroll, { passive: true })
+    return () => window.removeEventListener("scroll", onScroll)
+  }, [])
 
   return (
     <div className="flex min-h-dvh bg-background text-foreground">
@@ -63,8 +74,14 @@ export function DashboardShell({
 
       {/* Main Content Area */}
       <div className="flex flex-1 flex-col min-w-0">
-        {/* Clean Editorial Top App Bar */}
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-border/70 bg-background/90 px-4 sm:px-6 lg:px-10 backdrop-blur-md gap-4">
+        {/* Clean Scroll-Aware Editorial Top App Bar */}
+        <header
+          className={`sticky top-0 z-20 flex h-16 items-center justify-between px-4 sm:px-6 lg:px-10 gap-4 transition-all duration-200 ${
+            scrolled
+              ? "border-b border-border bg-card/95 backdrop-blur-md shadow-sm"
+              : "border-b border-border/60 bg-background/90 backdrop-blur-md"
+          }`}
+        >
           <div className="flex items-center gap-3">
             <Button
               variant="ghost"

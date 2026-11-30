@@ -18,18 +18,22 @@ import { createTask } from "@/actions/task-actions"
 import { toast } from "sonner"
 import { Plus, Loader2 } from "lucide-react"
 import type { ProjectMemberWithUser, TaskPriority, TaskStatus } from "@/types"
-import {
-  isTaskPriority,
-  isTaskStatus,
-  TASK_PRIORITIES,
-  TASK_STATUSES,
-} from "@/lib/constants"
+import { TASK_PRIORITIES, TASK_STATUSES } from "@/lib/constants"
+import { CustomSelect } from "@/components/shared/custom-select"
+import { CustomDatePicker } from "@/components/shared/custom-date-picker"
 
 interface CreateTaskDialogProps {
   projectId: string
   defaultStatus?: TaskStatus
   members: ProjectMemberWithUser[]
   trigger?: React.ReactElement
+}
+
+const PRIORITY_DOTS: Record<TaskPriority, string> = {
+  LOW: "bg-muted-foreground/50",
+  MEDIUM: "bg-joy-cobalt",
+  HIGH: "bg-joy-marigold",
+  URGENT: "bg-joy-coral",
 }
 
 export function CreateTaskDialog({
@@ -47,6 +51,26 @@ export function CreateTaskDialog({
   const [assigneeId, setAssigneeId] = React.useState<string>("")
   const [deadline, setDeadline] = React.useState<string>("")
   const [isLoading, setIsLoading] = React.useState(false)
+
+  const statusOptions = TASK_STATUSES.map((s) => ({
+    value: s.id,
+    label: s.title,
+    dotClass: s.dotClass,
+  }))
+
+  const priorityOptions = TASK_PRIORITIES.map((p) => ({
+    value: p.id,
+    label: p.label,
+    dotClass: PRIORITY_DOTS[p.id],
+  }))
+
+  const assigneeOptions = [
+    { value: "", label: "Unassigned" },
+    ...members.map((m) => ({
+      value: m.userId,
+      label: m.user.name || m.user.email,
+    })),
+  ]
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -97,139 +121,124 @@ export function CreateTaskDialog({
           trigger ?? (
             <Button
               size="sm"
-              className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl gap-1.5 shadow-sm text-xs font-semibold"
+              className="bg-joy-coral hover:bg-joy-coral-hover text-joy-white rounded-full gap-1.5 h-9 px-4 text-xs font-semibold cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>Add Task</span>
+              <span>Add task</span>
             </Button>
           )
         }
       />
-      <DialogContent className="sm:max-w-lg rounded-2xl p-6">
-        <form onSubmit={handleSubmit} className="space-y-4">
+      <DialogContent className="sm:max-w-lg rounded-3xl p-6 overflow-visible">
+        <form onSubmit={handleSubmit} className="space-y-5">
           <DialogHeader>
-            <DialogTitle className="text-xl">Create New Task</DialogTitle>
-            <DialogDescription className="text-xs">
-              Add a new card to your project board with deadline and member assignment.
+            <DialogTitle className="font-heading text-2xl font-bold tracking-tight">
+              Create new task<span className="text-joy-coral">.</span>
+            </DialogTitle>
+            <DialogDescription className="text-sm">
+              Add a card to your board with a clear owner and due date.
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-3.5 py-1">
+          <div className="space-y-4">
             <div className="space-y-1.5">
-              <Label htmlFor="task-title" className="text-xs font-semibold">
-                Task Title <span className="text-rose-500">*</span>
+              <Label htmlFor="task-title" className="text-sm font-semibold">
+                Task title
               </Label>
               <Input
                 id="task-title"
-                placeholder="e.g. Implement OAuth Google login"
+                placeholder="e.g. Refresh homepage hero cards"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 required
-                className="rounded-xl"
+                className="h-11 rounded-xl text-sm"
                 maxLength={200}
               />
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="task-desc" className="text-xs font-semibold">
-                Description (Optional)
+              <Label htmlFor="task-desc" className="text-sm font-semibold">
+                Description{" "}
+                <span className="font-normal text-muted-foreground">
+                  (optional)
+                </span>
               </Label>
               <textarea
                 id="task-desc"
-                placeholder="Add context, acceptance criteria, or links..."
+                placeholder="Add notes, links, or quick details..."
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="flex min-h-20 w-full rounded-xl border border-input bg-background px-3 py-2 text-xs shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                className="flex min-h-20 w-full rounded-xl border border-input bg-background px-3.5 py-2.5 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-joy-coral/25 focus-visible:border-joy-coral transition-all"
                 maxLength={2000}
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div className="space-y-1.5">
-                <Label className="text-xs font-semibold">Status</Label>
-                <select
+                <Label className="text-sm font-semibold">Stage</Label>
+                <CustomSelect
                   value={status}
-                  onChange={(e) => {
-                    if (isTaskStatus(e.target.value)) setStatus(e.target.value)
-                  }}
-                  className="w-full rounded-xl border border-input bg-background px-3 py-2 text-xs font-medium focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                >
-                  {TASK_STATUSES.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.title}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setStatus}
+                  options={statusOptions}
+                  ariaLabel="Task stage"
+                />
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-xs font-semibold">Priority</Label>
-                <select
+                <Label className="text-sm font-semibold">Priority</Label>
+                <CustomSelect
                   value={priority}
-                  onChange={(e) => {
-                    if (isTaskPriority(e.target.value)) setPriority(e.target.value)
-                  }}
-                  className="w-full rounded-xl border border-input bg-background px-3 py-2 text-xs font-medium focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                >
-                  {TASK_PRIORITIES.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.label}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setPriority}
+                  options={priorityOptions}
+                  ariaLabel="Task priority"
+                />
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div className="space-y-1.5">
-                <Label className="text-xs font-semibold">Assignee</Label>
-                <select
+                <Label className="text-sm font-semibold">Assignee</Label>
+                <CustomSelect
                   value={assigneeId}
-                  onChange={(e) => setAssigneeId(e.target.value)}
-                  className="w-full rounded-xl border border-input bg-background px-3 py-2 text-xs font-medium focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                >
-                  <option value="">Unassigned</option>
-                  {members.map((m) => (
-                    <option key={m.userId} value={m.userId}>
-                      {m.user.name || m.user.email}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setAssigneeId}
+                  options={assigneeOptions}
+                  ariaLabel="Task assignee"
+                />
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-xs font-semibold">Deadline</Label>
-                <Input
-                  type="date"
+                <Label className="text-sm font-semibold">Due date</Label>
+                <CustomDatePicker
                   value={deadline}
-                  onChange={(e) => setDeadline(e.target.value)}
-                  className="rounded-xl text-xs"
+                  onChange={setDeadline}
+                  placeholder="Pick a due date"
+                  ariaLabel="Task due date"
                 />
               </div>
             </div>
           </div>
 
-          <DialogFooter className="gap-2 sm:gap-0">
+          <DialogFooter className="gap-2 sm:gap-2 pt-1">
             <Button
               type="button"
               variant="outline"
               onClick={() => setOpen(false)}
-              className="rounded-xl"
+              className="rounded-full h-10 px-5 text-sm cursor-pointer"
             >
               Cancel
             </Button>
             <Button
               type="submit"
               disabled={isLoading}
-              className="rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white gap-1.5 font-semibold"
+              className="rounded-full h-10 px-6 bg-joy-coral hover:bg-joy-coral-hover text-joy-white gap-2 text-sm font-semibold cursor-pointer"
             >
               {isLoading ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Creating...</span>
+                  <span>Adding...</span>
                 </>
               ) : (
-                <span>Add Task</span>
+                <span>Add task</span>
               )}
             </Button>
           </DialogFooter>
