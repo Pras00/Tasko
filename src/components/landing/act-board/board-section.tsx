@@ -25,6 +25,30 @@ export interface DemoTask {
   readonly status: DemoStatus
 }
 
+interface ActiveDragVisual {
+  readonly task: DemoTask
+  readonly width: number
+  readonly height: number
+  readonly initialLeft: number
+  readonly initialTop: number
+}
+
+interface DragSession {
+  readonly task: DemoTask
+  readonly pointerId: number
+  readonly startX: number
+  readonly startY: number
+  readonly offsetX: number
+  readonly offsetY: number
+  readonly width: number
+  readonly height: number
+  lastX: number
+  lastTime: number
+  tilt: number
+  active: boolean
+  overCol: DemoStatus | null
+}
+
 export const BOARD_COLUMNS: ReadonlyArray<{
   id: DemoStatus
   label: string
@@ -38,7 +62,7 @@ export const BOARD_COLUMNS: ReadonlyArray<{
     label: "To Do",
     dot: "bg-joy-coral",
     pillBg: "bg-joy-coral-wash text-joy-coral-ink",
-    dropRing: "ring-2 ring-joy-coral/60",
+    dropRing: "ring-2 ring-joy-coral/65",
     dropBg: "bg-joy-coral-wash/60",
   },
   {
@@ -46,7 +70,7 @@ export const BOARD_COLUMNS: ReadonlyArray<{
     label: "Doing",
     dot: "bg-joy-cobalt",
     pillBg: "bg-joy-cobalt-wash text-joy-cobalt-ink",
-    dropRing: "ring-2 ring-joy-cobalt/60",
+    dropRing: "ring-2 ring-joy-cobalt/65",
     dropBg: "bg-joy-cobalt-wash/60",
   },
   {
@@ -54,7 +78,7 @@ export const BOARD_COLUMNS: ReadonlyArray<{
     label: "Reviewing",
     dot: "bg-joy-marigold",
     pillBg: "bg-joy-marigold-wash text-joy-marigold-ink",
-    dropRing: "ring-2 ring-joy-marigold/75",
+    dropRing: "ring-2 ring-joy-marigold/80",
     dropBg: "bg-joy-marigold-wash/60",
   },
   {
@@ -62,7 +86,7 @@ export const BOARD_COLUMNS: ReadonlyArray<{
     label: "Done",
     dot: "bg-joy-emerald",
     pillBg: "bg-joy-emerald-wash text-joy-emerald-ink",
-    dropRing: "ring-2 ring-joy-emerald/60",
+    dropRing: "ring-2 ring-joy-emerald/65",
     dropBg: "bg-joy-emerald-wash/60",
   },
 ]
@@ -127,20 +151,15 @@ const STATUS_ORDER: DemoStatus[] = ["TODO", "IN_PROGRESS", "IN_REVIEW", "DONE"]
  * Feels organic across the whole board while rolling back 100% cleanly on upward scroll.
  */
 const BEAT_STATUS_MAPS: ReadonlyArray<Record<string, DemoStatus>> = [
-  // Beat 0: Initial board (20% complete)
   { t1: "TODO", t2: "TODO", t3: "IN_PROGRESS", t4: "IN_REVIEW", t5: "DONE" },
-  // Beat 1: Sarah's Q2 proposal flies Reviewing -> Done (40%)
   { t1: "TODO", t2: "TODO", t3: "IN_PROGRESS", t4: "DONE", t5: "DONE" },
-  // Beat 2: Maya's team lunch glides To Do -> Doing
   { t1: "IN_PROGRESS", t2: "TODO", t3: "IN_PROGRESS", t4: "DONE", t5: "DONE" },
-  // Beat 3: Prasetyo's homepage hero arcs Doing -> Done (60%)
   { t1: "IN_PROGRESS", t2: "TODO", t3: "DONE", t4: "DONE", t5: "DONE" },
-  // Beat 4: Alex's welcome guide glides To Do -> Reviewing
   { t1: "IN_PROGRESS", t2: "IN_REVIEW", t3: "DONE", t4: "DONE", t5: "DONE" },
 ]
 
 const BEAT_CAPTIONS: ReadonlyArray<string> = [
-  "Scroll to watch tasks move — or drag any card",
+  "Scroll to watch tasks move — or grab any card",
   "Sarah shipped Q2 proposal to Done",
   "Maya moved team lunch into Doing",
   "Prasetyo finished homepage hero cards",
@@ -161,6 +180,14 @@ function buildTasksForBeat(beat: number): DemoTask[] {
     ...task,
     status: statusMap[task.id] ?? task.status,
   }))
+}
+
+function isRectVisible(rect: DOMRect): boolean {
+  return rect.width > 0 && rect.height > 0
+}
+
+function isPointInsideRect(x: number, y: number, rect: DOMRect): boolean {
+  return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom
 }
 
 const COLUMN_CASCADE_STYLE = [
@@ -185,7 +212,11 @@ const COLUMN_CASCADE_STYLE = [
 export function BoardSection() {
   const sectionRef = React.useRef<HTMLElement>(null)
   const cardRefs = React.useRef<Map<string, HTMLElement>>(new Map())
+  const columnRefs = React.useRef<Map<DemoStatus, HTMLDivElement>>(new Map())
+  const pillRefs = React.useRef<Map<DemoStatus, HTMLButtonElement>>(new Map())
+  const overlayRef = React.useRef<HTMLDivElement>(null)
   const prevRectsRef = React.useRef<Map<string, DOMRect>>(new Map())
+  const dragSessionRef = React.useRef<DragSession | null>(null)
   const lastBeatRef = React.useRef<number>(0)
   const manualModeRef = React.useRef<boolean>(false)
   const dropTimerRef = React.useRef<number | null>(null)
@@ -198,7 +229,9 @@ export function BoardSection() {
   const [activeBeat, setActiveBeat] = React.useState<number>(0)
   const [manualMode, setManualMode] = React.useState<boolean>(false)
   const [mobileCol, setMobileCol] = React.useState<DemoStatus>("IN_PROGRESS")
-  const [draggingId, setDraggingId] = React.useState<string | null>(null)
+  const [activeDrag, setActiveDrag] = React.useState<ActiveDragVisual | null>(
+    null
+  )
   const [dragOverCol, setDragOverCol] = React.useState<DemoStatus | null>(null)
   const [justDroppedCol, setJustDroppedCol] = React.useState<DemoStatus | null>(
     null
@@ -215,6 +248,8 @@ export function BoardSection() {
       if (celebrateTimerRef.current !== null) {
         window.clearTimeout(celebrateTimerRef.current)
       }
+      document.body.style.cursor = ""
+      document.body.style.userSelect = ""
     }
   }, [])
 
@@ -246,6 +281,32 @@ export function BoardSection() {
     prevRectsRef.current = map
   }, [])
 
+  // Hit-test both desktop/tablet columns AND mobile stage switcher pills
+  const hitTestDropColumn = React.useCallback(
+    (clientX: number, clientY: number): DemoStatus | null => {
+      for (const status of STATUS_ORDER) {
+        const pillNode = pillRefs.current.get(status)
+        if (pillNode) {
+          const rect = pillNode.getBoundingClientRect()
+          if (isRectVisible(rect) && isPointInsideRect(clientX, clientY, rect)) {
+            return status
+          }
+        }
+      }
+      for (const status of STATUS_ORDER) {
+        const colNode = columnRefs.current.get(status)
+        if (colNode) {
+          const rect = colNode.getBoundingClientRect()
+          if (isRectVisible(rect) && isPointInsideRect(clientX, clientY, rect)) {
+            return status
+          }
+        }
+      }
+      return null
+    },
+    []
+  )
+
   // Scroll-driven choreography: 60fps CSS vars + discrete Beat 0..4 transitions (forward & rollback)
   const choreographyWithBeats = React.useCallback(
     (p: number) => {
@@ -254,11 +315,10 @@ export function BoardSection() {
         const prevBeat = lastBeatRef.current
         lastBeatRef.current = nextBeat
 
-        if (!manualModeRef.current) {
+        if (!manualModeRef.current && !dragSessionRef.current?.active) {
           const prevMap = BEAT_STATUS_MAPS[prevBeat] ?? BEAT_STATUS_MAPS[0]!
           const nextMap = BEAT_STATUS_MAPS[nextBeat] ?? BEAT_STATUS_MAPS[0]!
 
-          // Find which task moved on this beat (works for both forward scroll and rollback)
           let movedTaskId: string | null = null
           let targetCol: DemoStatus | null = null
           for (const task of INITIAL_DEMO_TASKS) {
@@ -292,7 +352,7 @@ export function BoardSection() {
     damping: 8,
   })
 
-  // Pure custom FLIP cross-column parabolic arc flight + smooth sibling reflow (zero framer-motion)
+  // Pure custom FLIP cross-column parabolic flight + smooth pointer-drop landing (zero framer-motion)
   React.useLayoutEffect(() => {
     if (reducedMotion || prevRectsRef.current.size === 0) {
       prevRectsRef.current.clear()
@@ -306,20 +366,21 @@ export function BoardSection() {
       const prev = prevRects.get(id)
       if (!prev) return
       const next = node.getBoundingClientRect()
+      if (!isRectVisible(next)) return
+
       const dx = prev.left - next.left
       const dy = prev.top - next.top
 
       if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return
 
       if (Math.abs(dx) > 40) {
-        // Joyful physical pick-up -> parabolic arc glide -> soft elastic touchdown
         const liftY = Math.min(-24, dy * 0.5 - 20)
         const tilt = dx > 0 ? -4.2 : 4.2
         node.animate(
           [
             {
-              transform: `translate3d(${dx}px, ${dy}px, 0) scale(1) rotate(0deg)`,
-              boxShadow: "0 1px 2px rgba(17, 17, 20, 0.06)",
+              transform: `translate3d(${dx}px, ${dy}px, 0) scale(1.03) rotate(0deg)`,
+              boxShadow: "0 18px 36px -10px rgba(17, 17, 20, 0.2)",
               zIndex: 40,
             },
             {
@@ -341,19 +402,18 @@ export function BoardSection() {
             },
           ],
           {
-            duration: 720,
+            duration: 680,
             easing: "cubic-bezier(0.22, 1, 0.36, 1)",
           }
         )
       } else {
-        // Gentle sibling reflow within the same column
         node.animate(
           [
-            { transform: `translate3d(0, ${dy}px, 0)` },
+            { transform: `translate3d(${dx}px, ${dy}px, 0)` },
             { transform: "translate3d(0, 0, 0)" },
           ],
           {
-            duration: 420,
+            duration: 400,
             easing: "cubic-bezier(0.22, 1, 0.36, 1)",
           }
         )
@@ -361,20 +421,177 @@ export function BoardSection() {
     })
   }, [tasks, reducedMotion])
 
-  const moveTaskToStatus = (taskId: string, nextStatus: DemoStatus) => {
-    const current = tasks.find((t) => t.id === taskId)
-    if (!current || current.status === nextStatus) return
-    captureRects()
-    manualModeRef.current = true
-    setManualMode(true)
-    setTasks((prev) =>
-      prev.map((task) =>
-        task.id === taskId ? { ...task, status: nextStatus } : task
+  const moveTaskToStatus = React.useCallback(
+    (taskId: string, nextStatus: DemoStatus, overrideOriginRect?: DOMRect) => {
+      captureRects()
+      if (overrideOriginRect) {
+        prevRectsRef.current.set(taskId, overrideOriginRect)
+      }
+      manualModeRef.current = true
+      setManualMode(true)
+      setTasks((prev) =>
+        prev.map((task) =>
+          task.id === taskId ? { ...task, status: nextStatus } : task
+        )
       )
-    )
-    flashDropColumn(nextStatus)
-    if (nextStatus === "DONE") {
-      triggerDoneCelebration(taskId)
+      flashDropColumn(nextStatus)
+      if (nextStatus === "DONE") {
+        triggerDoneCelebration(taskId)
+      }
+    },
+    [captureRects, flashDropColumn, triggerDoneCelebration]
+  )
+
+  // Global window pointermove / pointerup listeners for 60fps floating card physics
+  React.useEffect(() => {
+    const handlePointerMove = (e: PointerEvent) => {
+      const session = dragSessionRef.current
+      if (!session || e.pointerId !== session.pointerId) return
+
+      if (!session.active) {
+        const dist = Math.hypot(
+          e.clientX - session.startX,
+          e.clientY - session.startY
+        )
+        if (dist < 5) return
+
+        session.active = true
+        session.lastX = e.clientX
+        session.lastTime = performance.now()
+        document.body.style.cursor = "grabbing"
+        document.body.style.userSelect = "none"
+
+        const initialLeft = e.clientX - session.offsetX
+        const initialTop = e.clientY - session.offsetY
+        setActiveDrag({
+          task: session.task,
+          width: session.width,
+          height: session.height,
+          initialLeft,
+          initialTop,
+        })
+      }
+
+      const now = performance.now()
+      const dt = Math.max(8, now - session.lastTime)
+      const vx = (e.clientX - session.lastX) / dt
+      const targetTilt = Math.max(-6.5, Math.min(6.5, vx * 7.5))
+      session.tilt = session.tilt * 0.72 + targetTilt * 0.28
+      session.lastX = e.clientX
+      session.lastTime = now
+
+      const left = e.clientX - session.offsetX
+      const top = e.clientY - session.offsetY
+
+      if (overlayRef.current) {
+        overlayRef.current.style.transform = `translate3d(${left}px, ${top}px, 0) scale(1.04) rotate(${session.tilt.toFixed(2)}deg)`
+      }
+
+      const hovered = hitTestDropColumn(e.clientX, e.clientY)
+      if (hovered !== session.overCol) {
+        session.overCol = hovered
+        setDragOverCol(hovered)
+      }
+    }
+
+    const handlePointerUp = (e: PointerEvent) => {
+      const session = dragSessionRef.current
+      if (!session || e.pointerId !== session.pointerId) return
+
+      dragSessionRef.current = null
+      document.body.style.cursor = ""
+      document.body.style.userSelect = ""
+
+      if (!session.active) return
+
+      const overlayRect = overlayRef.current?.getBoundingClientRect()
+      const dropTarget =
+        session.overCol ?? hitTestDropColumn(e.clientX, e.clientY)
+
+      setActiveDrag(null)
+      setDragOverCol(null)
+
+      if (dropTarget && dropTarget !== session.task.status) {
+        // Switch mobile active tab if dropped onto a mobile stage pill
+        if (window.innerWidth < 768) {
+          setMobileCol(dropTarget)
+        }
+        moveTaskToStatus(session.task.id, dropTarget, overlayRect)
+      } else if (overlayRect && !reducedMotion) {
+        // Smooth spring snap-back into original slot if released outside / same column
+        const homeNode = cardRefs.current.get(session.task.id)
+        if (homeNode) {
+          const homeRect = homeNode.getBoundingClientRect()
+          if (isRectVisible(homeRect)) {
+            const dx = overlayRect.left - homeRect.left
+            const dy = overlayRect.top - homeRect.top
+            homeNode.animate(
+              [
+                {
+                  transform: `translate3d(${dx}px, ${dy}px, 0) scale(1.04)`,
+                  boxShadow: "0 24px 48px -12px rgba(17, 17, 20, 0.24)",
+                  zIndex: 40,
+                },
+                {
+                  transform: "translate3d(0, 0, 0) scale(1)",
+                  boxShadow: "0 1px 2px rgba(17, 17, 20, 0.06)",
+                  zIndex: 1,
+                },
+              ],
+              {
+                duration: 360,
+                easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+              }
+            )
+          }
+        }
+      }
+    }
+
+    window.addEventListener("pointermove", handlePointerMove, { passive: true })
+    window.addEventListener("pointerup", handlePointerUp)
+    window.addEventListener("pointercancel", handlePointerUp)
+
+    return () => {
+      window.removeEventListener("pointermove", handlePointerMove)
+      window.removeEventListener("pointerup", handlePointerUp)
+      window.removeEventListener("pointercancel", handlePointerUp)
+    }
+  }, [hitTestDropColumn, moveTaskToStatus, reducedMotion])
+
+  const startPointerDrag = (
+    e: React.PointerEvent<HTMLElement>,
+    task: DemoTask
+  ) => {
+    if (e.button !== 0) return
+
+    // Never hijack clicks on interactive buttons inside the card
+    const targetEl = e.target as HTMLElement | null
+    if (targetEl?.closest("button")) return
+
+    // On touch devices, only start drag from the explicit drag handle so page scrolling stays natural
+    if (e.pointerType === "touch" && !targetEl?.closest("[data-drag-handle]")) {
+      return
+    }
+
+    const cardNode = cardRefs.current.get(task.id)
+    if (!cardNode) return
+    const rect = cardNode.getBoundingClientRect()
+
+    dragSessionRef.current = {
+      task,
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      offsetX: e.clientX - rect.left,
+      offsetY: e.clientY - rect.top,
+      width: rect.width,
+      height: rect.height,
+      lastX: e.clientX,
+      lastTime: e.timeStamp,
+      tilt: 0,
+      active: false,
+      overCol: null,
     }
   }
 
@@ -388,6 +605,9 @@ export function BoardSection() {
     )
     const nextStatus = STATUS_ORDER[nextIdx]
     if (!nextStatus || nextIdx === currentIdx) return
+    if (window.innerWidth < 768) {
+      setMobileCol(nextStatus)
+    }
     moveTaskToStatus(taskId, nextStatus)
   }
 
@@ -407,46 +627,10 @@ export function BoardSection() {
     setTasks(buildTasksForBeat(currentBeat))
   }
 
-  const handleDragStart = (
-    e: React.DragEvent<HTMLElement>,
-    taskId: string
-  ) => {
-    setDraggingId(taskId)
-    e.dataTransfer.effectAllowed = "move"
-    e.dataTransfer.setData("text/plain", taskId)
-  }
-
-  const handleDragOver = (
-    e: React.DragEvent<HTMLDivElement>,
-    status: DemoStatus
-  ) => {
-    e.preventDefault()
-    e.dataTransfer.dropEffect = "move"
-    if (dragOverCol !== status) setDragOverCol(status)
-  }
-
-  const handleDrop = (
-    e: React.DragEvent<HTMLDivElement>,
-    status: DemoStatus
-  ) => {
-    e.preventDefault()
-    const taskId = e.dataTransfer.getData("text/plain") || draggingId
-    setDragOverCol(null)
-    setDraggingId(null)
-    if (taskId) {
-      moveTaskToStatus(taskId, status)
-    }
-  }
-
-  const handleDragEnd = () => {
-    setDraggingId(null)
-    setDragOverCol(null)
-  }
-
   const doneCount = tasks.filter((t) => t.status === "DONE").length
   const completionPct = Math.round((doneCount / tasks.length) * 100)
   const storyCaption = manualMode
-    ? "Manual mode — drag any card or reset to scroll"
+    ? "Manual mode — grab any card or reset to scroll"
     : (BEAT_CAPTIONS[activeBeat] ?? BEAT_CAPTIONS[0]!)
 
   return (
@@ -477,20 +661,30 @@ export function BoardSection() {
             </p>
           </div>
 
-          {/* Mobile 4-Col Stage Switcher */}
-          <div className="grid grid-cols-4 lg:hidden gap-1.5 shrink-0">
+          {/* Mobile 4-Col Stage Switcher (also acts as live drop targets when dragging on mobile!) */}
+          <div className="grid grid-cols-4 md:hidden gap-1.5 shrink-0">
             {BOARD_COLUMNS.map((col) => {
               const count = tasks.filter((t) => t.status === col.id).length
               const active = mobileCol === col.id
+              const isDropOver = dragOverCol === col.id
               return (
                 <button
                   key={col.id}
+                  ref={(node) => {
+                    if (node) {
+                      pillRefs.current.set(col.id, node)
+                    } else {
+                      pillRefs.current.delete(col.id)
+                    }
+                  }}
                   type="button"
                   onClick={() => setMobileCol(col.id)}
-                  className={`inline-flex items-center justify-center gap-1 rounded-full px-2 py-1.5 text-2xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
-                    active
-                      ? "bg-joy-ink text-joy-white"
-                      : "bg-joy-white border border-joy-line text-joy-muted"
+                  className={`inline-flex items-center justify-center gap-1 rounded-full px-1.5 py-1.5 text-2xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
+                    isDropOver
+                      ? `bg-joy-coral text-joy-white scale-105 ${col.dropRing}`
+                      : active
+                        ? "bg-joy-ink text-joy-white"
+                        : "bg-joy-white border border-joy-line text-joy-muted"
                   }`}
                 >
                   <span className="truncate">{col.label}</span>
@@ -500,9 +694,9 @@ export function BoardSection() {
             })}
           </div>
 
-          {/* 3D Perspective Unfolding Board Canvas */}
+          {/* 3D Perspective Unfolding Board Canvas (1 col mobile, 2x2 tablet, 4 cols desktop) */}
           <div className="flex-1 min-h-0 rounded-3xl border border-joy-line bg-joy-white p-3 sm:p-4 shadow-tactile-float flex flex-col justify-between gap-2.5 sm:gap-3 will-change-transform board-unfold-stage">
-            <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-4 gap-3">
+            <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
               {BOARD_COLUMNS.map((col, colIndex) => {
                 const colTasks = tasks.filter((t) => t.status === col.id)
                 const isFirst = colIndex === 0
@@ -514,14 +708,16 @@ export function BoardSection() {
                 return (
                   <div
                     key={col.id}
-                    style={COLUMN_CASCADE_STYLE[colIndex]}
-                    onDragOver={(e) => handleDragOver(e, col.id)}
-                    onDragLeave={() => {
-                      if (dragOverCol === col.id) setDragOverCol(null)
+                    ref={(node) => {
+                      if (node) {
+                        columnRefs.current.set(col.id, node)
+                      } else {
+                        columnRefs.current.delete(col.id)
+                      }
                     }}
-                    onDrop={(e) => handleDrop(e, col.id)}
+                    style={COLUMN_CASCADE_STYLE[colIndex]}
                     className={`flex flex-col min-h-0 rounded-2xl p-2.5 sm:p-3 transition-all duration-300 will-change-transform ${
-                      visibleOnMobile ? "flex" : "hidden lg:flex"
+                      visibleOnMobile ? "flex" : "hidden md:flex"
                     } ${
                       isDropHighlighted
                         ? `${col.dropBg} ${col.dropRing}`
@@ -556,7 +752,7 @@ export function BoardSection() {
                       ) : (
                         colTasks.map((task) => {
                           const isDone = task.status === "DONE"
-                          const isBeingDragged = draggingId === task.id
+                          const isBeingDragged = activeDrag?.task.id === task.id
                           const isCelebrating = celebrateTaskId === task.id
                           return (
                             <article
@@ -568,16 +764,22 @@ export function BoardSection() {
                                   cardRefs.current.delete(task.id)
                                 }
                               }}
-                              draggable
-                              onDragStart={(e) => handleDragStart(e, task.id)}
-                              onDragEnd={handleDragEnd}
-                              className={`relative rounded-2xl border border-joy-line bg-joy-white p-2.5 sm:p-3 shadow-2xs hover:shadow-tactile-card hover:-translate-y-0.5 transition-all cursor-grab active:cursor-grabbing will-change-transform group ${
-                                isBeingDragged ? "opacity-45 scale-95" : ""
+                              onPointerDown={(e) => startPointerDrag(e, task)}
+                              className={`relative rounded-2xl p-2.5 sm:p-3 select-none will-change-transform group ${
+                                isBeingDragged
+                                  ? "border-2 border-dashed border-joy-ink/20 bg-joy-cloud/60 opacity-35"
+                                  : "border border-joy-line bg-joy-white shadow-2xs hover:shadow-tactile-card hover:-translate-y-0.5 transition-all cursor-grab"
                               }`}
                             >
                               <div className="flex items-center justify-between gap-2 mb-1.5">
                                 <div className="flex items-center gap-1.5">
-                                  <GripVertical className="w-3 h-3 text-joy-soft/60 group-hover:text-joy-ink transition-colors shrink-0" />
+                                  <span
+                                    data-drag-handle="true"
+                                    className="inline-flex items-center justify-center -ml-1 p-1 rounded-md touch-none cursor-grab text-joy-soft/70 group-hover:text-joy-ink transition-colors shrink-0"
+                                    title="Drag card"
+                                  >
+                                    <GripVertical className="w-3.5 h-3.5" />
+                                  </span>
                                   <span
                                     className={`rounded-full px-2 py-0.5 text-micro font-semibold ${task.tagClass}`}
                                   >
@@ -658,7 +860,6 @@ export function BoardSection() {
             {/* Scroll Beat Story Caption + Multi-Color Progress Footer */}
             <div className="pt-2 border-t border-joy-line flex flex-wrap items-center justify-between gap-3 text-xs shrink-0">
               <div className="flex items-center gap-2.5 flex-wrap">
-                {/* 4 Mini Beat Progress Dots */}
                 <div
                   aria-hidden="true"
                   className="hidden sm:flex items-center gap-1"
@@ -729,6 +930,69 @@ export function BoardSection() {
           </div>
         </div>
       </div>
+
+      {/* 60fps Solid Floating Drag Overlay — physically gripped under the pointer with velocity tilt */}
+      {activeDrag && (
+        <div
+          ref={overlayRef}
+          aria-hidden="true"
+          className="fixed top-0 left-0 z-50 pointer-events-none select-none will-change-transform rounded-2xl border-2 border-joy-coral/45 bg-joy-white p-2.5 sm:p-3 shadow-tactile-float"
+          style={{
+            width: `${activeDrag.width}px`,
+            minHeight: `${activeDrag.height}px`,
+            transform: `translate3d(${activeDrag.initialLeft}px, ${activeDrag.initialTop}px, 0) scale(1.04)`,
+          }}
+        >
+          <div className="flex items-center justify-between gap-2 mb-1.5">
+            <div className="flex items-center gap-1.5">
+              <GripVertical className="w-3.5 h-3.5 text-joy-coral shrink-0" />
+              <span
+                className={`rounded-full px-2 py-0.5 text-micro font-semibold ${activeDrag.task.tagClass}`}
+              >
+                {activeDrag.task.tag}
+              </span>
+            </div>
+            <span
+              className={`flex h-5 w-5 items-center justify-center rounded-full border-2 ${
+                activeDrag.task.status === "DONE"
+                  ? "border-joy-emerald bg-joy-emerald text-joy-white"
+                  : "border-joy-line text-transparent"
+              }`}
+            >
+              <Check className="w-3 h-3" strokeWidth={3} />
+            </span>
+          </div>
+
+          <p
+            className={`text-xs font-semibold leading-snug ${
+              activeDrag.task.status === "DONE"
+                ? "text-joy-soft line-through"
+                : "text-joy-ink"
+            }`}
+          >
+            {activeDrag.task.title}
+          </p>
+
+          <div className="mt-2 pt-2 border-t border-joy-line/70 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 min-w-0 truncate text-2xs">
+              <span
+                className={`flex h-5 w-5 items-center justify-center rounded-full text-micro font-bold shrink-0 ${activeDrag.task.avatarClass}`}
+              >
+                {activeDrag.task.owner[0]}
+              </span>
+              <span className="font-medium text-joy-ink truncate">
+                {activeDrag.task.owner}
+              </span>
+              <span className="text-joy-soft">&bull;</span>
+              <span className="text-joy-muted">
+                {activeDrag.task.status === "DONE"
+                  ? "Done"
+                  : activeDrag.task.due}
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   )
 }
