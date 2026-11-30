@@ -2,6 +2,7 @@
 
 import { prisma } from "@/lib/prisma"
 import { requireProjectAccess } from "@/lib/authz"
+import { checkRateLimit } from "@/lib/rate-limit"
 import {
   addMemberSchema,
   updateRoleSchema,
@@ -19,6 +20,15 @@ export async function addProjectMember(
     return {
       success: false,
       message: "Only project Owner or Admin can add members",
+    }
+  }
+
+  // Prevent invite flooding / email probing (15 invites / 10 min per actor)
+  const rate = checkRateLimit(`invite:${access.userId}`, 15, 10 * 60 * 1000)
+  if (!rate.allowed) {
+    return {
+      success: false,
+      message: "Too many invite requests. Please wait a moment and try again.",
     }
   }
 
@@ -177,5 +187,40 @@ export async function updateProjectMemberRole(
   } catch (error) {
     console.error("Update role error:", error)
     return { success: false, message: "Failed to update role" }
+  }
+}
+
+export async function leaveProject(projectId: string): Promise<ActionResult> {
+  const access = await requireProjectAccess(projectId)
+  if (!access) {
+    return { success: false, message: "Project not found" }
+  }
+
+  if (access.ownerId === access.userId) {
+    return {
+      success: false,
+      message: "Project owners cannot leave. Delete the project instead.",
+    }
+  }
+
+  try {
+    await prisma.$transaction([
+      prisma.task.updateMany({
+        where: { projectId, assigneeId: access.userId },
+        data: { assigneeId: null },
+      }),
+      prisma.projectMember.delete({
+        where: {
+          projectId_userId: { projectId, userId: access.userId },
+        },
+      }),
+    ])
+
+    revalidatePath("/projects")
+    revalidatePath("/dashboard")
+    return { success: true, message: "You left the project" }
+  } catch (error) {
+    console.error("Leave project error:", error)
+    return { success: false, message: "Failed to leave project" }
   }
 }

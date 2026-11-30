@@ -4,23 +4,29 @@ import * as React from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { KanbanBoard } from "@/components/kanban/kanban-board"
 import { CreateTaskDialog } from "@/components/kanban/create-task-dialog"
 import { ManageMembersDialog } from "@/components/projects/manage-members-dialog"
+import { EditProjectDialog } from "@/components/projects/edit-project-dialog"
 import {
-  FolderKanban,
   Search,
   Filter,
   Plus,
   ArrowLeft,
   Trash2,
+  Pencil,
+  LogOut,
 } from "lucide-react"
 import { deleteProject } from "@/actions/project-actions"
+import { leaveProject } from "@/actions/member-actions"
 import { toast } from "sonner"
 import type { ProjectDetail, TaskPriority } from "@/types"
-import { isTaskPriority, PROJECT_ROLES, TASK_PRIORITIES } from "@/lib/constants"
+import {
+  isTaskPriority,
+  PROJECT_ROLES,
+  TASK_PRIORITIES,
+} from "@/lib/constants"
 import { ConfirmDialog } from "@/components/shared/confirm-dialog"
 
 interface ProjectDetailViewProps {
@@ -30,18 +36,26 @@ interface ProjectDetailViewProps {
 export function ProjectDetailView({ project }: ProjectDetailViewProps) {
   const router = useRouter()
   const [searchQuery, setSearchQuery] = React.useState("")
-  const [priorityFilter, setPriorityFilter] = React.useState<TaskPriority | "ALL">("ALL")
+  const [priorityFilter, setPriorityFilter] = React.useState<
+    TaskPriority | "ALL"
+  >("ALL")
   const [assigneeFilter, setAssigneeFilter] = React.useState("ALL")
 
   const roleMeta = PROJECT_ROLES.find((r) => r.id === project.currentUserRole)
   const isOwner = project.currentUserRole === "OWNER"
+  const canEditProject =
+    project.currentUserRole === "OWNER" || project.currentUserRole === "ADMIN"
 
   const completedCount = project.tasks.filter((t) => t.status === "DONE").length
   const totalCount = project.tasks.length
-  const progressPercent = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0
+  const progressPercent =
+    totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0
 
+  const [editOpen, setEditOpen] = React.useState(false)
   const [deleteConfirmOpen, setDeleteConfirmOpen] = React.useState(false)
+  const [leaveConfirmOpen, setLeaveConfirmOpen] = React.useState(false)
   const [isDeleting, setIsDeleting] = React.useState(false)
+  const [isLeaving, setIsLeaving] = React.useState(false)
 
   const handleDeleteConfirm = async () => {
     try {
@@ -61,41 +75,63 @@ export function ProjectDetailView({ project }: ProjectDetailViewProps) {
     }
   }
 
+  const handleLeaveConfirm = async () => {
+    try {
+      setIsLeaving(true)
+      const res = await leaveProject(project.id)
+      if (res.success) {
+        toast.success(res.message)
+        setLeaveConfirmOpen(false)
+        router.push("/projects")
+      } else {
+        toast.error(res.message)
+      }
+    } catch {
+      toast.error("Failed to leave project")
+    } finally {
+      setIsLeaving(false)
+    }
+  }
+
+  const hasActiveFilters =
+    searchQuery.trim() !== "" ||
+    priorityFilter !== "ALL" ||
+    assigneeFilter !== "ALL"
+
   return (
-    <div className="space-y-6">
-      <div className="flex items-center gap-2">
+    <div className="space-y-6 pb-12">
+      <div>
         <Link
           href="/projects"
-          className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
         >
-          <ArrowLeft className="w-3.5 h-3.5" />
+          <ArrowLeft className="w-4 h-4" />
           <span>Back to Projects</span>
         </Link>
       </div>
 
-      <div className="rounded-2xl border border-border/70 bg-card p-5 sm:p-6 shadow-xs space-y-4">
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-          <div>
+      {/* Crisp Project Header Card */}
+      <div className="rounded-3xl border border-border bg-card p-6 space-y-5">
+        <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+          <div className="space-y-1.5">
             <div className="flex items-center gap-2.5 flex-wrap">
-              <div className="p-2 rounded-xl bg-primary/10 text-primary">
-                <FolderKanban className="w-5 h-5" />
-              </div>
-              <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-foreground">{project.name}</h1>
-              <Badge
-                variant="outline"
-                className={`text-micro font-mono px-2 py-0.5 rounded-md ${roleMeta?.badgeClass}`}
+              <h1 className="font-heading text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
+                {project.name}
+              </h1>
+              <span
+                className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${roleMeta?.badgeClass}`}
               >
-                {project.currentUserRole}
-              </Badge>
+                {roleMeta?.label ?? project.currentUserRole}
+              </span>
             </div>
             {project.description && (
-              <p className="mt-1.5 text-xs sm:text-sm text-muted-foreground max-w-2xl leading-relaxed">
+              <p className="text-sm text-muted-foreground max-w-2xl leading-relaxed">
                 {project.description}
               </p>
             )}
           </div>
 
-          <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center gap-2 flex-wrap shrink-0">
             <ManageMembersDialog
               projectId={project.id}
               members={project.members}
@@ -103,86 +139,125 @@ export function ProjectDetailView({ project }: ProjectDetailViewProps) {
               ownerId={project.ownerId}
             />
 
+            {canEditProject && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setEditOpen(true)}
+                className="rounded-full text-xs font-semibold gap-1.5 h-9 px-3.5 cursor-pointer"
+              >
+                <Pencil className="w-3.5 h-3.5" />
+                <span>Edit</span>
+              </Button>
+            )}
+
             <CreateTaskDialog
               projectId={project.id}
               members={project.members}
               trigger={
-                <Button size="sm" className="rounded-xl text-xs font-semibold gap-1.5 h-9">
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>New Task</span>
+                <Button
+                  size="sm"
+                  className="rounded-full bg-joy-coral hover:bg-joy-coral-hover text-joy-white text-xs font-semibold gap-1.5 h-9 px-4 cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>New task</span>
                 </Button>
               }
             />
 
-            {isOwner && (
+            {isOwner ? (
               <Button
                 variant="ghost"
                 size="icon"
                 onClick={() => setDeleteConfirmOpen(true)}
-                className="rounded-xl h-9 w-9 text-muted-foreground hover:text-rose-600 hover:bg-rose-500/10 cursor-pointer"
-                title="Delete Project"
+                className="rounded-full h-9 w-9 text-muted-foreground hover:text-rose-600 hover:bg-rose-500/10 cursor-pointer"
+                title="Delete project"
+                aria-label="Delete project"
               >
                 <Trash2 className="w-4 h-4" />
+              </Button>
+            ) : (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setLeaveConfirmOpen(true)}
+                className="rounded-full h-9 px-3 text-xs font-semibold text-muted-foreground hover:text-rose-600 hover:bg-rose-500/10 gap-1.5 cursor-pointer"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span>Leave</span>
               </Button>
             )}
           </div>
         </div>
 
-        <div className="pt-3 border-t border-border/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-muted-foreground">
-          <div className="flex items-center gap-3">
+        <div className="pt-4 border-t border-border/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm text-muted-foreground">
+          <div className="flex items-center gap-3 flex-wrap">
             <span>
-              <strong className="text-foreground font-mono tabular-nums">{totalCount}</strong> tasks
+              <strong className="text-foreground tabular font-bold">
+                {totalCount}
+              </strong>{" "}
+              {totalCount === 1 ? "task" : "tasks"}
             </span>
             <span className="text-border">&bull;</span>
             <span>
-              <strong className="text-foreground font-mono tabular-nums">{completedCount}</strong> completed
+              <strong className="text-foreground tabular font-bold">
+                {completedCount}
+              </strong>{" "}
+              done
             </span>
             <span className="text-border">&bull;</span>
             <span>
-              <strong className="text-foreground font-mono tabular-nums">{project.members.length}</strong> members
+              <strong className="text-foreground tabular font-bold">
+                {project.members.length}
+              </strong>{" "}
+              {project.members.length === 1 ? "member" : "members"}
             </span>
           </div>
 
-          <div className="flex items-center gap-2 w-full sm:w-48">
-            <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
+          <div className="flex items-center gap-3 w-full sm:w-56">
+            <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
               <div
-                className="h-full bg-primary rounded-full transition-all duration-500"
+                className="h-full bg-joy-emerald rounded-full transition-all duration-500"
                 style={{ width: `${progressPercent}%` }}
               />
             </div>
-            <span className="text-xs font-mono tabular-nums font-semibold text-foreground">{progressPercent}%</span>
+            <span className="text-sm tabular font-bold text-foreground">
+              {progressPercent}%
+            </span>
           </div>
         </div>
       </div>
 
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-card/60 p-2.5 rounded-xl border border-border/70">
+      {/* Filter Toolbar */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-card p-3 rounded-2xl border border-border">
         <div className="relative w-full sm:w-72">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input
-            placeholder="Search tasks..."
+            placeholder="Filter tasks..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-8 h-8 rounded-lg text-xs bg-background"
+            className="pl-10 h-9 rounded-full text-sm bg-background border-border"
           />
         </div>
 
-        <div className="flex items-center gap-2 w-full sm:w-auto overflow-x-auto pb-1 sm:pb-0">
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground shrink-0 font-medium">
+        <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
             <Filter className="w-3.5 h-3.5" />
-            <span>Filter:</span>
+            <span className="hidden md:inline">Filter:</span>
           </div>
 
           <select
+            aria-label="Filter by priority"
             value={priorityFilter}
             onChange={(e) => {
               const val = e.target.value
-              if (val === "ALL" || isTaskPriority(val)) {
-                setPriorityFilter(val)
-              }
+              setPriorityFilter(
+                val === "ALL" || !isTaskPriority(val) ? "ALL" : val
+              )
             }}
-            className="rounded-lg border border-border/70 bg-background px-2.5 py-1 text-xs font-medium focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary shrink-0"
+            className="h-9 rounded-full border border-border bg-background px-3.5 text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-joy-coral/25 cursor-pointer"
           >
-            <option value="ALL">All Priorities</option>
+            <option value="ALL">All priorities</option>
             {TASK_PRIORITIES.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.label}
@@ -191,11 +266,12 @@ export function ProjectDetailView({ project }: ProjectDetailViewProps) {
           </select>
 
           <select
+            aria-label="Filter by assignee"
             value={assigneeFilter}
             onChange={(e) => setAssigneeFilter(e.target.value)}
-            className="rounded-lg border border-border/70 bg-background px-2.5 py-1 text-xs font-medium focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary shrink-0"
+            className="h-9 rounded-full border border-border bg-background px-3.5 text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-joy-coral/25 cursor-pointer"
           >
-            <option value="ALL">All Assignees</option>
+            <option value="ALL">Everyone</option>
             <option value="UNASSIGNED">Unassigned</option>
             {project.members.map((m) => (
               <option key={m.userId} value={m.userId}>
@@ -204,23 +280,23 @@ export function ProjectDetailView({ project }: ProjectDetailViewProps) {
             ))}
           </select>
 
-          {(searchQuery || priorityFilter !== "ALL" || assigneeFilter !== "ALL") && (
-            <Button
-              variant="ghost"
-              size="sm"
+          {hasActiveFilters && (
+            <button
+              type="button"
               onClick={() => {
                 setSearchQuery("")
                 setPriorityFilter("ALL")
                 setAssigneeFilter("ALL")
               }}
-              className="text-xs text-muted-foreground hover:text-foreground p-1 h-auto shrink-0"
+              className="text-xs font-semibold text-joy-coral hover:underline px-2 cursor-pointer"
             >
-              Reset
-            </Button>
+              Clear
+            </button>
           )}
         </div>
       </div>
 
+      {/* Interactive Kanban Board */}
       <KanbanBoard
         projectId={project.id}
         initialTasks={project.tasks}
@@ -230,18 +306,48 @@ export function ProjectDetailView({ project }: ProjectDetailViewProps) {
         filterAssignee={assigneeFilter}
       />
 
+      <EditProjectDialog
+        projectId={project.id}
+        initialName={project.name}
+        initialDescription={project.description}
+        open={editOpen}
+        onOpenChange={setEditOpen}
+      />
+
       <ConfirmDialog
         open={deleteConfirmOpen}
         onOpenChange={setDeleteConfirmOpen}
         title="Delete Project"
         description={
           <>
-            Are you sure you want to delete <strong className="text-foreground font-semibold">&ldquo;{project.name}&rdquo;</strong>? This action cannot be undone and will permanently remove all associated tasks and member assignments.
+            Are you sure you want to delete{" "}
+            <strong className="text-foreground font-semibold">
+              &ldquo;{project.name}&rdquo;
+            </strong>
+            ? All tasks and members in this board will be permanently removed.
           </>
         }
-        confirmText="Delete Project"
+        confirmText="Delete project"
         isLoading={isDeleting}
         onConfirm={handleDeleteConfirm}
+      />
+
+      <ConfirmDialog
+        open={leaveConfirmOpen}
+        onOpenChange={setLeaveConfirmOpen}
+        title="Leave Project"
+        description={
+          <>
+            Are you sure you want to leave{" "}
+            <strong className="text-foreground font-semibold">
+              &ldquo;{project.name}&rdquo;
+            </strong>
+            ? Any tasks assigned to you will be unassigned.
+          </>
+        }
+        confirmText="Leave project"
+        isLoading={isLeaving}
+        onConfirm={handleLeaveConfirm}
       />
     </div>
   )

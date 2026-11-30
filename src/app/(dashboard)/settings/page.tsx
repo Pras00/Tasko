@@ -1,11 +1,8 @@
 import { redirect } from "next/navigation"
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
-import { ThemeToggle } from "@/components/theme-toggle"
-import { Label } from "@/components/ui/label"
 import { LogoutButton } from "@/components/settings/logout-button"
 import { ProfileEditor } from "@/components/settings/profile-editor"
+import { ThemeSelector } from "@/components/settings/theme-selector"
 import { auth } from "@/lib/auth"
-import { User, Shield, Palette } from "lucide-react"
 
 export default async function SettingsPage() {
   const session = await auth()
@@ -15,80 +12,69 @@ export default async function SettingsPage() {
   const user = session.user
 
   return (
-    <div className="space-y-6 max-w-3xl pb-12">
-      <div>
-        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">Settings</h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          Manage your account profile, appearance, and active session.
+    <div className="space-y-8 max-w-3xl pb-12">
+      <div className="space-y-1.5">
+        <h1 className="font-heading text-3xl sm:text-4xl font-extrabold tracking-tight text-foreground">
+          Settings<span className="text-joy-coral">.</span>
+        </h1>
+        <p className="text-sm sm:text-base text-muted-foreground">
+          Update your profile, choose your preferred theme, or manage your
+          session.
         </p>
       </div>
 
-      {/* User Account Profile */}
-      <Card className="rounded-xl border-border/70 bg-card/80 shadow-xs">
-        <CardHeader className="pb-3 px-5 pt-5">
-          <div className="flex items-center gap-2">
-            <User className="w-4 h-4 text-primary" />
-            <CardTitle className="text-sm font-semibold">User Profile</CardTitle>
-          </div>
-          <CardDescription className="text-xs">
-            Your personal details associated with your Tasko account.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="px-5 pb-5">
-          <ProfileEditor
-            initialName={user.name}
-            email={user.email}
-            image={user.image}
-            role={user.role}
-          />
-        </CardContent>
-      </Card>
+      {/* Profile Section */}
+      <section className="rounded-3xl border border-border bg-card p-6 space-y-4">
+        <div className="space-y-1">
+          <h2 className="font-heading text-lg font-bold text-foreground">
+            Profile
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            How your name and avatar appear to teammates across boards.
+          </p>
+        </div>
+        <ProfileEditor
+          initialName={user.name}
+          email={user.email}
+          image={user.image}
+        />
+      </section>
 
-      {/* Appearance Settings */}
-      <Card className="rounded-xl border-border/70 bg-card/80 shadow-xs">
-        <CardHeader className="pb-3 px-5 pt-5">
-          <div className="flex items-center gap-2">
-            <Palette className="w-4 h-4 text-primary" />
-            <CardTitle className="text-sm font-semibold">Appearance</CardTitle>
+      {/* Appearance Section */}
+      <section className="rounded-3xl border border-border bg-card p-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <h2 className="font-heading text-lg font-bold text-foreground">
+              Appearance
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Choose Light, Dark, or follow your system preference.
+            </p>
           </div>
-          <CardDescription className="text-xs">
-            Customize the look and feel of your Tasko experience.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4 px-5 pb-5">
-          <div className="flex items-center justify-between py-1">
-            <div>
-              <Label className="text-xs font-semibold">Theme Mode</Label>
-              <p className="text-xs text-muted-foreground">Switch between Light, Dark, or System theme</p>
-            </div>
-            <ThemeToggle />
-          </div>
-        </CardContent>
-      </Card>
+          <ThemeSelector />
+        </div>
+      </section>
 
-      {/* Security & Session */}
-      <Card className="rounded-xl border-border/70 bg-card/80 shadow-xs">
-        <CardHeader className="pb-3 px-5 pt-5">
-          <div className="flex items-center gap-2">
-            <Shield className="w-4 h-4 text-rose-500" />
-            <CardTitle className="text-sm font-semibold">Session & Security</CardTitle>
+      {/* Session Section */}
+      <section className="rounded-3xl border border-border bg-card p-6 space-y-4">
+        <div className="space-y-1">
+          <h2 className="font-heading text-lg font-bold text-foreground">
+            Session
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Sign out of Tasko on this device whenever you&apos;re done.
+          </p>
+        </div>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-2xl border border-rose-500/20 bg-rose-500/5">
+          <div>
+            <h3 className="text-sm font-semibold text-foreground">Sign out</h3>
+            <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
+              You&apos;ll be returned to the sign-in screen.
+            </p>
           </div>
-          <CardDescription className="text-xs">
-            End your current active session across this device.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="px-5 pb-5">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-3.5 rounded-lg border border-rose-500/20 bg-rose-500/5">
-            <div>
-              <h4 className="text-xs font-semibold text-foreground">Sign Out</h4>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                You will be redirected back to the login screen.
-              </p>
-            </div>
-            <LogoutButton />
-          </div>
-        </CardContent>
-      </Card>
+          <LogoutButton />
+        </div>
+      </section>
     </div>
   )
 }

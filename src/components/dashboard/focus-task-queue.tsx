@@ -3,15 +3,12 @@
 import * as React from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { Badge } from "@/components/ui/badge"
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { toast } from "sonner"
 import {
-  Clock,
-  CheckCircle2,
   Calendar,
   ArrowRight,
   Check,
+  CheckCircle2,
   Loader2,
 } from "lucide-react"
 import { updateTask } from "@/actions/task-actions"
@@ -27,7 +24,6 @@ export function FocusTaskQueue({ initialTasks }: FocusTaskQueueProps) {
   const [completedIds, setCompletedIds] = React.useState<string[]>([])
   const [completingId, setCompletingId] = React.useState<string | null>(null)
 
-  // Derived state: remove completed tasks optimistically without cascading renders
   const tasks = initialTasks.filter((t) => !completedIds.includes(t.id))
 
   const handleQuickComplete = async (taskId: string, taskTitle: string) => {
@@ -37,108 +33,102 @@ export function FocusTaskQueue({ initialTasks }: FocusTaskQueueProps) {
 
       const res = await updateTask(taskId, { status: "DONE" })
       if (res.success) {
-        toast.success(`Completed: "${taskTitle}"`, {
-          description: "Task status moved to Done.",
-        })
+        toast.success(`Done: "${taskTitle}"`)
         router.refresh()
       } else {
-        // Rollback
         setCompletedIds((prev) => prev.filter((id) => id !== taskId))
-        toast.error("Failed to complete task. Please try again.")
+        toast.error("Couldn't update that task. Please try again.")
       }
     } catch {
       setCompletedIds((prev) => prev.filter((id) => id !== taskId))
-      toast.error("An error occurred while updating task.")
+      toast.error("Something went wrong while updating the task.")
     } finally {
       setCompletingId(null)
     }
   }
 
   return (
-    <Card className="rounded-2xl border-border/70 bg-card/80 shadow-xs">
-      <CardHeader className="pb-3 pt-5 px-5 flex flex-row items-center justify-between">
-        <div className="space-y-0.5">
-          <div className="flex items-center gap-2">
-            <Clock className="w-4 h-4 text-amber-500" />
-            <CardTitle className="text-sm sm:text-base font-bold">Needs Action</CardTitle>
-          </div>
-          <CardDescription className="text-xs">
-            Direct 1-click triage for urgent deadlines
-          </CardDescription>
+    <section className="rounded-3xl border border-border bg-card p-6 space-y-5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="space-y-1">
+          <h2 className="font-heading text-lg font-bold text-foreground">
+            Up Next
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Tasks due soon or needing a quick check-off.
+          </p>
         </div>
         {tasks.length > 0 && (
-          <Badge
-            variant="outline"
-            className="text-micro font-mono px-2 py-0.5 rounded-full border-amber-500/30 text-amber-600 dark:text-amber-400 bg-amber-500/10 font-semibold"
-          >
-            {tasks.length} pending
-          </Badge>
+          <span className="rounded-full bg-joy-coral/12 text-joy-coral px-3 py-1 text-xs font-bold tabular shrink-0">
+            {tasks.length} left
+          </span>
         )}
-      </CardHeader>
+      </div>
 
-      <CardContent className="px-5 pb-5 space-y-2">
+      <div className="space-y-2.5">
         {tasks.length > 0 ? (
           tasks.map((task) => {
-            const priorityMeta = TASK_PRIORITIES.find((p) => p.id === task.priority)
+            const priorityMeta = TASK_PRIORITIES.find(
+              (p) => p.id === task.priority
+            )
             const isOverdue =
-              task.deadline && new Date(task.deadline).getTime() < new Date().getTime()
+              task.deadline &&
+              new Date(task.deadline).getTime() < new Date().getTime()
             const isCompleting = completingId === task.id
 
             return (
               <div
                 key={task.id}
-                className="flex items-start gap-2.5 p-3 rounded-xl border border-border/60 bg-background/50 hover:bg-accent/40 hover:border-border transition-all group"
+                className="flex items-start gap-3 p-3.5 rounded-2xl border border-border bg-background/60 hover:border-joy-coral/35 transition-colors group"
               >
-                {/* 1-Click Interactive Complete Checkbox */}
                 <button
                   type="button"
                   onClick={() => handleQuickComplete(task.id, task.title)}
                   disabled={isCompleting}
-                  className="mt-0.5 h-4.5 w-4.5 rounded-lg border border-border/80 bg-background hover:bg-emerald-500/10 hover:border-emerald-500 flex items-center justify-center transition-all cursor-pointer shrink-0 text-transparent hover:text-emerald-600 dark:hover:text-emerald-400"
-                  title="Mark as Done"
+                  className="mt-0.5 h-5 w-5 rounded-full border-2 border-border bg-card hover:border-joy-emerald hover:bg-joy-emerald/15 flex items-center justify-center transition-all cursor-pointer shrink-0 text-transparent hover:text-joy-emerald"
+                  aria-label={`Mark ${task.title} as done`}
+                  title="Mark as done"
                 >
                   {isCompleting ? (
-                    <Loader2 className="w-3 h-3 text-primary animate-spin" />
+                    <Loader2 className="w-3 h-3 text-joy-coral animate-spin" />
                   ) : (
-                    <Check className="w-3 h-3" strokeWidth={2.5} />
+                    <Check className="w-3 h-3" strokeWidth={3} />
                   )}
                 </button>
 
-                {/* Task Details */}
                 <div className="flex-1 min-w-0 space-y-1">
                   <div className="flex items-center justify-between gap-2">
                     <Link
                       href={`/projects/${task.projectId}`}
-                      className="text-micro font-mono text-muted-foreground hover:text-foreground transition-colors truncate"
+                      className="text-xs font-medium text-muted-foreground hover:text-foreground transition-colors truncate"
                     >
                       {task.projectName}
                     </Link>
-                    <Badge
-                      variant="outline"
-                      className={`text-nano font-mono px-1.5 py-0 rounded font-semibold ${priorityMeta?.badgeClass}`}
+                    <span
+                      className={`rounded-full border px-2 py-0.5 text-2xs font-semibold shrink-0 ${priorityMeta?.badgeClass}`}
                     >
-                      {task.priority}
-                    </Badge>
+                      {priorityMeta?.label ?? task.priority}
+                    </span>
                   </div>
 
                   <Link
                     href={`/projects/${task.projectId}`}
-                    className="block text-xs font-semibold text-foreground group-hover:text-primary transition-colors line-clamp-1"
+                    className="block text-sm font-semibold text-foreground group-hover:text-joy-coral transition-colors line-clamp-1"
                   >
                     {task.title}
                   </Link>
 
                   {task.deadline && (
-                    <div className="flex items-center gap-1.5 text-micro font-mono tabular-nums pt-0.5">
-                      <Calendar className="w-3 h-3 text-muted-foreground" />
+                    <div className="flex items-center gap-1.5 text-xs tabular pt-0.5">
+                      <Calendar className="w-3.5 h-3.5 text-muted-foreground" />
                       <span
                         className={
                           isOverdue
-                            ? "text-rose-600 dark:text-rose-400 font-semibold"
+                            ? "text-joy-coral font-semibold"
                             : "text-muted-foreground"
                         }
                       >
-                        {isOverdue ? "Overdue: " : "Due: "}
+                        {isOverdue ? "Overdue · " : "Due "}
                         {new Date(task.deadline).toLocaleDateString("en-US", {
                           month: "short",
                           day: "numeric",
@@ -148,31 +138,30 @@ export function FocusTaskQueue({ initialTasks }: FocusTaskQueueProps) {
                   )}
                 </div>
 
-                {/* Jump to Project Board */}
                 <Link
                   href={`/projects/${task.projectId}`}
-                  className="mt-0.5 p-1 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors shrink-0"
-                  title="Open Board"
+                  className="p-1.5 rounded-full text-muted-foreground hover:text-foreground hover:bg-accent transition-colors shrink-0 self-center"
+                  aria-label={`Open ${task.projectName}`}
                 >
-                  <ArrowRight className="w-3.5 h-3.5" />
+                  <ArrowRight className="w-4 h-4" />
                 </Link>
               </div>
             )
           })
         ) : (
-          <div className="p-8 text-center rounded-xl border border-dashed border-border/70 bg-muted/10 space-y-2">
-            <div className="w-10 h-10 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto">
+          <div className="py-10 px-4 text-center rounded-2xl border border-dashed border-border space-y-2">
+            <div className="mx-auto w-10 h-10 rounded-full bg-joy-emerald/15 text-joy-emerald flex items-center justify-center">
               <CheckCircle2 className="w-5 h-5" />
             </div>
-            <div className="space-y-0.5">
-              <h5 className="text-xs font-bold text-foreground">All caught up!</h5>
-              <p className="text-2xs text-muted-foreground">
-                No urgent or overdue tasks in your active projects.
-              </p>
-            </div>
+            <h3 className="font-heading text-base font-bold text-foreground">
+              You&apos;re all caught up
+            </h3>
+            <p className="text-sm text-muted-foreground max-w-xs mx-auto">
+              No overdue or urgent tasks right now. Enjoy the calm!
+            </p>
           </div>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   )
 }

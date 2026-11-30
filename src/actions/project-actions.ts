@@ -255,3 +255,109 @@ export async function deleteProject(projectId: string): Promise<ActionResult> {
     return { success: false, message: "Failed to delete project" }
   }
 }
+
+export type StarterTemplateId = "personal" | "team-launch" | "client-work"
+
+const STARTER_TEMPLATES: Record<
+  StarterTemplateId,
+  {
+    name: string
+    description: string
+    tasks: ReadonlyArray<{
+      title: string
+      status: "TODO" | "IN_PROGRESS" | "IN_REVIEW" | "DONE"
+      priority: "LOW" | "MEDIUM" | "HIGH" | "URGENT"
+      daysFromNow?: number
+    }>
+  }
+> = {
+  personal: {
+    name: "Weekly Personal Board",
+    description: "A calm place to plan your week and check off what matters most.",
+    tasks: [
+      { title: "Pick top 3 priorities for this week", status: "TODO", priority: "HIGH", daysFromNow: 1 },
+      { title: "Clear inbox & reply to pending messages", status: "IN_PROGRESS", priority: "MEDIUM", daysFromNow: 1 },
+      { title: "Book dentist & weekend errands", status: "TODO", priority: "LOW", daysFromNow: 4 },
+      { title: "Set up my first Tasko board", status: "DONE", priority: "LOW" },
+    ],
+  },
+  "team-launch": {
+    name: "Product Launch Plan",
+    description: "Track milestones, reviews, and launch-day tasks with your team.",
+    tasks: [
+      { title: "Finalize launch announcement post", status: "TODO", priority: "HIGH", daysFromNow: 2 },
+      { title: "Polish onboarding checklist & screenshots", status: "IN_PROGRESS", priority: "URGENT", daysFromNow: 1 },
+      { title: "Review pricing & FAQ copy with team", status: "IN_REVIEW", priority: "MEDIUM", daysFromNow: 2 },
+      { title: "Invite teammates to this project", status: "DONE", priority: "LOW" },
+    ],
+  },
+  "client-work": {
+    name: "Client Delivery Hub",
+    description: "Keep deliverables, feedback rounds, and deadlines transparent.",
+    tasks: [
+      { title: "Prepare Friday presentation deck", status: "TODO", priority: "HIGH", daysFromNow: 2 },
+      { title: "Build interactive homepage prototype", status: "IN_PROGRESS", priority: "URGENT", daysFromNow: 1 },
+      { title: "Collect client sign-off on brand colors", status: "IN_REVIEW", priority: "MEDIUM", daysFromNow: 3 },
+      { title: "Send project kickoff notes", status: "DONE", priority: "LOW" },
+    ],
+  },
+}
+
+export async function createStarterProject(
+  templateId: StarterTemplateId
+): Promise<ActionResult<{ id: string }>> {
+  const actor = await requireUser()
+  if (!actor) {
+    return { success: false, message: "Unauthorized" }
+  }
+
+  const template = STARTER_TEMPLATES[templateId]
+  if (!template) {
+    return { success: false, message: "Unknown starter template" }
+  }
+
+  const now = Date.now()
+
+  try {
+    const project = await prisma.project.create({
+      data: {
+        name: template.name,
+        description: template.description,
+        ownerId: actor.userId,
+        members: {
+          create: {
+            userId: actor.userId,
+            role: "OWNER",
+          },
+        },
+        tasks: {
+          create: template.tasks.map((t, index) => ({
+            title: t.title,
+            status: t.status,
+            priority: t.priority,
+            assigneeId: actor.userId,
+            createdById: actor.userId,
+            order: (index + 1) * 1000,
+            deadline:
+              t.daysFromNow !== undefined
+                ? new Date(now + t.daysFromNow * 24 * 60 * 60 * 1000)
+                : null,
+          })),
+        },
+      },
+      select: { id: true },
+    })
+
+    revalidatePath("/projects")
+    revalidatePath("/dashboard")
+
+    return {
+      success: true,
+      message: `${template.name} is ready!`,
+      data: { id: project.id },
+    }
+  } catch (error) {
+    console.error("Create starter project error:", error)
+    return { success: false, message: "Failed to create starter project" }
+  }
+}

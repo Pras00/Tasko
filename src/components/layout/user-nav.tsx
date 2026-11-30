@@ -5,7 +5,6 @@ import { useSession, signOut } from "next-auth/react"
 import { useRouter } from "next/navigation"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -33,14 +32,16 @@ export function UserNav() {
   const [editProfileOpen, setEditProfileOpen] = React.useState(false)
 
   const user = session?.user
-  const initials = getInitials(user?.name, "TK")
+  const displayName = user?.name || "Tasko Member"
+  const displayEmail = user?.email || ""
+  const initials = getInitials(displayName, "TK")
 
   const handleSignOut = async () => {
     try {
       setIsLoggingOut(true)
       toast.loading("Signing out...", { id: "signout-toast" })
       await signOut({ callbackUrl: "/login" })
-      toast.success("Successfully logged out", { id: "signout-toast" })
+      toast.success("Signed out cleanly", { id: "signout-toast" })
     } catch {
       toast.error("Failed to sign out", { id: "signout-toast" })
       setIsLoggingOut(false)
@@ -53,14 +54,14 @@ export function UserNav() {
         render={
           <Button
             variant="ghost"
-            className="relative h-9 w-9 rounded-xl p-0 ring-2 ring-indigo-500/20 hover:ring-indigo-500/40 hover:scale-105 transition-all focus-visible:ring-indigo-500 cursor-pointer"
-            title="User menu"
+            className="relative h-9 w-9 rounded-full p-0 ring-2 ring-border hover:ring-joy-coral/50 transition-all cursor-pointer"
+            title="Account menu"
           />
         }
       >
-        <Avatar className="h-9 w-9 rounded-xl border border-border/50">
-          <AvatarImage src={user?.image || ""} alt={user?.name || "User"} />
-          <AvatarFallback className="bg-gradient-to-tr from-indigo-600 via-indigo-500 to-violet-600 text-white font-bold text-xs rounded-xl shadow-xs">
+        <Avatar className="h-9 w-9 rounded-full">
+          <AvatarImage src={user?.image || ""} alt={displayName} />
+          <AvatarFallback className="bg-joy-coral text-joy-white font-heading font-bold text-xs rounded-full">
             {initials}
           </AvatarFallback>
         </Avatar>
@@ -69,85 +70,76 @@ export function UserNav() {
       <DropdownMenuContent
         align="end"
         sideOffset={8}
-        className="w-64 rounded-2xl p-2 shadow-2xl border-border/70 bg-popover/95 backdrop-blur-md animate-in fade-in-0 zoom-in-95"
+        className="w-64 rounded-2xl p-2 shadow-xl border-border bg-popover"
       >
-        {/* User Profile Header */}
-        <DropdownMenuLabel className="p-2.5 bg-muted/40 rounded-xl mb-1 border border-border/40">
+        <DropdownMenuLabel className="p-2.5 bg-muted/60 rounded-xl mb-1">
           <div className="flex items-center gap-3">
-            <Avatar className="h-10 w-10 rounded-xl shrink-0">
-              <AvatarImage src={user?.image || ""} alt={user?.name || "User"} />
-              <AvatarFallback className="bg-gradient-to-tr from-indigo-600 to-violet-600 text-white font-bold text-xs rounded-xl">
+            <Avatar className="h-10 w-10 rounded-full shrink-0">
+              <AvatarImage src={user?.image || ""} alt={displayName} />
+              <AvatarFallback className="bg-joy-coral text-joy-white font-heading font-bold text-xs rounded-full">
                 {initials}
               </AvatarFallback>
             </Avatar>
             <div className="flex flex-col min-w-0 space-y-0.5">
-              <div className="flex items-center gap-1.5">
-                <span className="text-xs font-bold leading-none text-foreground truncate max-w-30">
-                  {user?.name || "Demo User"}
-                </span>
-                <Badge
-                  variant="outline"
-                  className="text-nano font-semibold px-1.5 py-0 rounded-md bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20 uppercase"
-                >
-                  {user?.role || "USER"}
-                </Badge>
-              </div>
-              <p className="text-2xs leading-tight text-muted-foreground truncate">
-                {user?.email || "demo@tasko.dev"}
-              </p>
+              <span className="text-sm font-bold leading-tight text-foreground truncate">
+                {displayName}
+              </span>
+              {displayEmail && (
+                <p className="text-xs leading-tight text-muted-foreground truncate">
+                  {displayEmail}
+                </p>
+              )}
             </div>
           </div>
         </DropdownMenuLabel>
 
         <DropdownMenuSeparator className="my-1" />
 
-        {/* Navigation Options */}
         <DropdownMenuItem
           onClick={() => router.push("/dashboard")}
-          className="cursor-pointer gap-2.5 rounded-xl text-xs font-medium py-2 px-2.5 hover:bg-accent focus:bg-accent transition-colors"
+          className="cursor-pointer gap-2.5 rounded-xl text-sm font-medium py-2 px-2.5"
         >
-          <LayoutDashboard className="w-4 h-4 text-indigo-500 shrink-0" />
-          <span className="flex-1">Dashboard</span>
+          <LayoutDashboard className="w-4 h-4 text-joy-coral shrink-0" />
+          <span>Home</span>
         </DropdownMenuItem>
 
         <DropdownMenuItem
           onClick={() => router.push("/projects")}
-          className="cursor-pointer gap-2.5 rounded-xl text-xs font-medium py-2 px-2.5 hover:bg-accent focus:bg-accent transition-colors"
+          className="cursor-pointer gap-2.5 rounded-xl text-sm font-medium py-2 px-2.5"
         >
-          <FolderKanban className="w-4 h-4 text-violet-500 shrink-0" />
-          <span className="flex-1">Projects</span>
+          <FolderKanban className="w-4 h-4 text-joy-cobalt shrink-0" />
+          <span>Projects</span>
         </DropdownMenuItem>
 
         <DropdownMenuItem
           onClick={() => router.push("/settings")}
-          className="cursor-pointer gap-2.5 rounded-xl text-xs font-medium py-2 px-2.5 hover:bg-accent focus:bg-accent transition-colors"
+          className="cursor-pointer gap-2.5 rounded-xl text-sm font-medium py-2 px-2.5"
         >
           <Settings className="w-4 h-4 text-muted-foreground shrink-0" />
-          <span className="flex-1">Account Settings</span>
+          <span>Settings</span>
         </DropdownMenuItem>
 
         <DropdownMenuItem
           onClick={() => setEditProfileOpen(true)}
-          className="cursor-pointer gap-2.5 rounded-xl text-xs font-medium py-2 px-2.5 hover:bg-accent focus:bg-accent transition-colors"
+          className="cursor-pointer gap-2.5 rounded-xl text-sm font-medium py-2 px-2.5"
         >
-          <UserPen className="w-4 h-4 text-emerald-500 shrink-0" />
-          <span className="flex-1">Change Profile Name</span>
+          <UserPen className="w-4 h-4 text-joy-emerald shrink-0" />
+          <span>Edit name</span>
         </DropdownMenuItem>
 
         <DropdownMenuSeparator className="my-1" />
 
-        {/* Logout Action */}
         <DropdownMenuItem
           onClick={handleSignOut}
           disabled={isLoggingOut}
-          className="cursor-pointer gap-2.5 rounded-xl text-xs font-semibold py-2 px-2.5 text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 focus:bg-rose-500/10 focus:text-rose-600 transition-colors"
+          className="cursor-pointer gap-2.5 rounded-xl text-sm font-semibold py-2 px-2.5 text-rose-600 dark:text-rose-400 focus:bg-rose-500/10 focus:text-rose-600"
         >
           {isLoggingOut ? (
-            <Loader2 className="w-4 h-4 animate-spin shrink-0 text-rose-500" />
+            <Loader2 className="w-4 h-4 animate-spin shrink-0" />
           ) : (
-            <LogOut className="w-4 h-4 shrink-0 text-rose-500" />
+            <LogOut className="w-4 h-4 shrink-0" />
           )}
-          <span>{isLoggingOut ? "Signing out..." : "Log out"}</span>
+          <span>{isLoggingOut ? "Signing out..." : "Sign out"}</span>
         </DropdownMenuItem>
       </DropdownMenuContent>
 
@@ -155,7 +147,7 @@ export function UserNav() {
         open={editProfileOpen}
         onOpenChange={setEditProfileOpen}
         currentName={user?.name || ""}
-        email={user?.email || ""}
+        email={displayEmail}
         image={user?.image}
       />
     </DropdownMenu>

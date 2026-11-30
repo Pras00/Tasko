@@ -2,6 +2,7 @@
 
 import { prisma } from "@/lib/prisma"
 import { requireUser } from "@/lib/authz"
+import { checkRateLimit } from "@/lib/rate-limit"
 import { registerSchema, updateNameSchema } from "@/lib/validations/auth"
 import { revalidatePath } from "next/cache"
 import * as bcrypt from "bcryptjs"
@@ -29,6 +30,15 @@ export async function registerUser(
 
     const { name, email, password } = validation.data
     const normalizedEmail = email.toLowerCase()
+
+    // Rate limit registration attempts per email (5 attempts / 15 min)
+    const rate = checkRateLimit(`register:${normalizedEmail}`, 5, 15 * 60 * 1000)
+    if (!rate.allowed) {
+      return {
+        success: false,
+        message: "Too many registration attempts. Please try again in a few minutes.",
+      }
+    }
 
     const existingUser = await prisma.user.findUnique({
       where: { email: normalizedEmail },

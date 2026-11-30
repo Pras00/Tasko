@@ -1,7 +1,6 @@
 "use client"
 
 import * as React from "react"
-import { Badge } from "@/components/ui/badge"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import {
@@ -11,7 +10,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { Calendar, MoreVertical, AlertCircle, Pencil, Trash2 } from "lucide-react"
+import {
+  Calendar,
+  MoreVertical,
+  AlertCircle,
+  Pencil,
+  Trash2,
+} from "lucide-react"
 import type { ProjectMemberWithUser, TaskItem, TaskStatus } from "@/types"
 import { TASK_PRIORITIES, TASK_STATUSES } from "@/lib/constants"
 import { getInitials } from "@/lib/utils"
@@ -31,10 +36,11 @@ export function TaskCard({ task, members, isDragging }: TaskCardProps) {
 
   const priorityMeta = TASK_PRIORITIES.find((p) => p.id === task.priority)
 
-  // Deadline calculations
   const now = new Date()
   const deadlineDate = task.deadline ? new Date(task.deadline) : null
-  const isOverdue = deadlineDate ? deadlineDate.getTime() < now.getTime() && task.status !== "DONE" : false
+  const isOverdue = deadlineDate
+    ? deadlineDate.getTime() < now.getTime() && task.status !== "DONE"
+    : false
   const isDueSoon =
     deadlineDate && !isOverdue && task.status !== "DONE"
       ? deadlineDate.getTime() - now.getTime() < 48 * 60 * 60 * 1000
@@ -49,7 +55,9 @@ export function TaskCard({ task, members, isDragging }: TaskCardProps) {
     try {
       const res = await updateTaskStatusAndOrder(task.id, newStatus, task.order)
       if (res.success) {
-        toast.success(`Moved to ${newStatus.replace("_", " ")}`)
+        const label =
+          TASK_STATUSES.find((s) => s.id === newStatus)?.title ?? newStatus
+        toast.success(`Moved to ${label}`)
       } else {
         toast.error(res.message)
       }
@@ -78,50 +86,57 @@ export function TaskCard({ task, members, isDragging }: TaskCardProps) {
   return (
     <>
       <div
-        className={`group relative rounded-xl border bg-card p-3.5 select-none touch-manipulation transition-all duration-150 ${
+        className={`group relative rounded-2xl border bg-card p-4 select-none touch-manipulation transition-all duration-150 ${
           isDragging
-            ? "border-primary shadow-xl shadow-primary/15 ring-1 ring-primary/40 cursor-grabbing scale-102 rotate-1 z-50"
-            : "border-border/70 hover:border-border hover:shadow-xs cursor-grab active:cursor-grabbing"
+            ? "border-joy-coral shadow-xl ring-2 ring-joy-coral/35 cursor-grabbing scale-102 rotate-1 z-50"
+            : "border-border hover:border-joy-coral/40 hover:shadow-xs cursor-grab active:cursor-grabbing"
         }`}
       >
-        {/* Card Header: Priority badge & Quick Menu */}
-        <div className="flex items-center justify-between gap-2 mb-2">
-          <Badge
-            variant="outline"
-            className={`text-nano font-mono font-semibold px-1.5 py-0 rounded-md uppercase tracking-wider shrink-0 ${priorityMeta?.badgeClass}`}
+        {/* Header: Priority Pill & Quick Menu */}
+        <div className="flex items-center justify-between gap-2 mb-2.5">
+          <span
+            className={`rounded-full border px-2.5 py-0.5 text-2xs font-semibold shrink-0 ${priorityMeta?.badgeClass}`}
           >
-            {priorityMeta?.label}
-          </Badge>
+            {priorityMeta?.label ?? task.priority}
+          </span>
 
-          <div className="flex items-center gap-1 opacity-60 group-hover:opacity-100 transition-opacity">
+          <div className="flex items-center gap-1 opacity-70 group-hover:opacity-100 transition-opacity">
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-6 w-6 rounded-md hover:bg-accent text-muted-foreground"
+                    className="h-7 w-7 rounded-full hover:bg-accent text-muted-foreground cursor-pointer"
+                    aria-label="Task actions"
                   />
                 }
               >
-                <MoreVertical className="w-3.5 h-3.5" />
+                <MoreVertical className="w-4 h-4" />
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-44 rounded-xl border-border/70 text-xs">
-                <DropdownMenuItem onClick={() => setEditOpen(true)} className="cursor-pointer gap-2">
+              <DropdownMenuContent
+                align="end"
+                className="w-44 rounded-2xl border-border text-sm p-1.5"
+              >
+                <DropdownMenuItem
+                  onClick={() => setEditOpen(true)}
+                  className="cursor-pointer gap-2 rounded-xl"
+                >
                   <Pencil className="w-3.5 h-3.5 text-muted-foreground" />
-                  <span>Edit Details</span>
+                  <span>Edit task</span>
                 </DropdownMenuItem>
 
                 <DropdownMenuSeparator />
-                <div className="px-2 py-1 text-micro font-bold uppercase text-muted-foreground">
+                <div className="px-2 py-1 text-2xs font-semibold text-muted-foreground">
                   Move to
                 </div>
                 {TASK_STATUSES.filter((s) => s.id !== task.status).map((s) => (
                   <DropdownMenuItem
                     key={s.id}
                     onClick={() => handleQuickStatusChange(s.id)}
-                    className="cursor-pointer gap-2 text-xs"
+                    className="cursor-pointer gap-2 rounded-xl"
                   >
+                    <span className={`h-2 w-2 rounded-full ${s.dotClass}`} />
                     <span>{s.title}</span>
                   </DropdownMenuItem>
                 ))}
@@ -129,7 +144,7 @@ export function TaskCard({ task, members, isDragging }: TaskCardProps) {
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   onClick={() => setDeleteConfirmOpen(true)}
-                  className="cursor-pointer gap-2 text-rose-600 focus:text-rose-600 focus:bg-rose-500/10 text-xs"
+                  className="cursor-pointer gap-2 rounded-xl text-rose-600 focus:text-rose-600 focus:bg-rose-500/10"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   <span>Delete</span>
@@ -139,59 +154,67 @@ export function TaskCard({ task, members, isDragging }: TaskCardProps) {
           </div>
         </div>
 
-        {/* Task Title (Click to open edit modal) */}
+        {/* Task Title */}
         <h4
           onClick={() => setEditOpen(true)}
-          className="text-xs sm:text-sm font-semibold text-foreground leading-snug cursor-pointer hover:text-primary transition-colors"
+          className={`text-sm font-semibold leading-snug cursor-pointer hover:text-joy-coral transition-colors ${
+            task.status === "DONE"
+              ? "line-through text-muted-foreground"
+              : "text-foreground"
+          }`}
         >
           {task.title}
         </h4>
 
         {/* Task Description Preview */}
         {task.description && (
-          <p className="mt-1 text-xs text-muted-foreground line-clamp-2 leading-relaxed">
+          <p className="mt-1.5 text-xs text-muted-foreground line-clamp-2 leading-relaxed">
             {task.description}
           </p>
         )}
 
-        {/* Card Footer: Deadline & Assignee */}
-        <div className="mt-3 flex items-center justify-between pt-2 border-t border-border/40 text-xs text-muted-foreground">
-          {/* Deadline */}
+        {/* Footer: Deadline & Assignee */}
+        <div className="mt-3.5 flex items-center justify-between pt-2.5 border-t border-border/60 text-xs text-muted-foreground">
           {deadlineDate ? (
             <div
-              className={`flex items-center gap-1.5 px-2 py-0.5 rounded-md text-2xs font-mono tabular-nums font-medium ${
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-2xs tabular font-semibold ${
                 isOverdue
-                  ? "bg-rose-500/10 text-rose-600 dark:text-rose-400 font-semibold"
+                  ? "bg-joy-coral/12 text-joy-coral"
                   : isDueSoon
-                  ? "bg-amber-500/10 text-amber-600 dark:text-amber-400 font-semibold"
-                  : "bg-muted/60 text-muted-foreground"
+                    ? "bg-joy-marigold/18 text-joy-marigold-ink dark:text-amber-300"
+                    : "bg-muted text-muted-foreground"
               }`}
             >
               {isOverdue ? (
-                <AlertCircle className="w-3 h-3 text-rose-500 shrink-0" />
+                <AlertCircle className="w-3 h-3 shrink-0" />
               ) : (
                 <Calendar className="w-3 h-3 shrink-0" />
               )}
               <span>
-                {deadlineDate.toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                {deadlineDate.toLocaleDateString("en-US", {
+                  month: "short",
+                  day: "numeric",
+                })}
               </span>
             </div>
           ) : (
             <div />
           )}
 
-          {/* Assignee Avatar */}
           {task.assignee ? (
-            <div className="flex items-center gap-1.5" title={`Assigned to: ${task.assignee.name || task.assignee.email}`}>
-              <Avatar className="h-5 w-5 rounded-md ring-1 ring-border/60">
+            <div
+              className="flex items-center gap-1.5"
+              title={`Assigned to ${task.assignee.name || task.assignee.email}`}
+            >
+              <Avatar className="h-6 w-6 rounded-full ring-1 ring-border">
                 <AvatarImage src={task.assignee.image || ""} />
-                <AvatarFallback className="bg-primary/10 text-primary text-nano font-bold rounded-md font-mono">
+                <AvatarFallback className="bg-joy-coral/15 text-joy-coral text-2xs font-bold rounded-full">
                   {assigneeInitials}
                 </AvatarFallback>
               </Avatar>
             </div>
           ) : (
-            <span className="text-micro text-muted-foreground/60 italic font-mono">Unassigned</span>
+            <span className="text-2xs text-muted-foreground/70">Unassigned</span>
           )}
         </div>
       </div>
@@ -209,10 +232,14 @@ export function TaskCard({ task, members, isDragging }: TaskCardProps) {
         title="Delete Task"
         description={
           <>
-            Are you sure you want to delete <strong className="text-foreground font-semibold">&ldquo;{task.title}&rdquo;</strong>? This action cannot be undone.
+            Are you sure you want to delete{" "}
+            <strong className="text-foreground font-semibold">
+              &ldquo;{task.title}&rdquo;
+            </strong>
+            ? This action cannot be undone.
           </>
         }
-        confirmText="Delete Task"
+        confirmText="Delete task"
         isLoading={isDeleting}
         onConfirm={handleDeleteConfirm}
       />

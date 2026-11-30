@@ -16,7 +16,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { createProject } from "@/actions/project-actions"
 import { toast } from "sonner"
-import { Plus, Loader2, FolderKanban } from "lucide-react"
+import { Plus, Loader2 } from "lucide-react"
 
 interface CreateProjectDialogProps {
   trigger?: React.ReactElement
@@ -65,71 +65,72 @@ export function CreateProjectDialog({ trigger }: CreateProjectDialogProps) {
       <DialogTrigger
         render={
           trigger ?? (
-            <Button className="bg-indigo-600 hover:bg-indigo-700 text-white gap-2 rounded-xl shadow-sm shadow-indigo-500/20">
+            <Button className="bg-joy-coral hover:bg-joy-coral-hover text-joy-white gap-2 rounded-full h-10 px-5 text-sm font-semibold cursor-pointer">
               <Plus className="w-4 h-4" />
-              <span>New Project</span>
+              <span>New project</span>
             </Button>
           )
         }
       />
-      <DialogContent className="sm:max-w-lg rounded-2xl p-6">
-        <form onSubmit={handleSubmit} className="space-y-4">
+      <DialogContent className="sm:max-w-lg rounded-3xl p-6">
+        <form onSubmit={handleSubmit} className="space-y-5">
           <DialogHeader>
-            <div className="flex items-center gap-2 mb-1">
-              <div className="p-2 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
-                <FolderKanban className="w-5 h-5" />
-              </div>
-              <DialogTitle className="text-xl">Create New Project</DialogTitle>
-            </div>
-            <DialogDescription className="text-xs">
-              Projects help organize your tasks, team members, and deadlines in one shared board.
+            <DialogTitle className="font-heading text-2xl font-bold tracking-tight">
+              Create a new board<span className="text-joy-coral">.</span>
+            </DialogTitle>
+            <DialogDescription className="text-sm">
+              Keep tasks, teammates, and upcoming deadlines together in one
+              shared space.
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-3.5 py-2">
+          <div className="space-y-4">
             <div className="space-y-1.5">
-              <Label htmlFor="project-name" className="text-xs font-semibold">
-                Project Name <span className="text-rose-500">*</span>
+              <Label htmlFor="project-name" className="text-sm font-semibold">
+                Project name
               </Label>
               <Input
                 id="project-name"
-                placeholder="e.g. Website Redesign 2026"
+                placeholder="e.g. Spring Website Launch"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
-                className="rounded-xl"
+                className="h-11 rounded-xl text-sm"
                 maxLength={100}
               />
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="project-desc" className="text-xs font-semibold">
-                Description (Optional)
+              <Label htmlFor="project-desc" className="text-sm font-semibold">
+                Description{" "}
+                <span className="font-normal text-muted-foreground">
+                  (optional)
+                </span>
               </Label>
               <textarea
                 id="project-desc"
-                placeholder="Briefly describe the purpose of this project..."
+                placeholder="What are you working on in this board?"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="flex min-h-24 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                className="flex min-h-24 w-full rounded-xl border border-input bg-background px-3.5 py-2.5 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-joy-coral/25 focus-visible:border-joy-coral transition-all"
                 maxLength={500}
               />
             </div>
           </div>
 
-          <DialogFooter className="gap-2 sm:gap-0">
+          <DialogFooter className="gap-2 sm:gap-2">
             <Button
               type="button"
               variant="outline"
               onClick={() => setOpen(false)}
-              className="rounded-xl"
+              className="rounded-full h-10 px-5 text-sm cursor-pointer"
             >
               Cancel
             </Button>
             <Button
               type="submit"
               disabled={isLoading}
-              className="rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white gap-1.5 font-semibold"
+              className="rounded-full h-10 px-6 bg-joy-coral hover:bg-joy-coral-hover text-joy-white gap-2 text-sm font-semibold cursor-pointer"
             >
               {isLoading ? (
                 <>
@@ -137,7 +138,7 @@ export function CreateProjectDialog({ trigger }: CreateProjectDialogProps) {
                   <span>Creating...</span>
                 </>
               ) : (
-                <span>Create Project</span>
+                <span>Create board</span>
               )}
             </Button>
           </DialogFooter>
