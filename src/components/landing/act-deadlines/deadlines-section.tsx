@@ -112,7 +112,7 @@ export function DeadlinesSection() {
             </p>
           </div>
 
-          <div className="relative z-10 mx-auto flex h-full w-full max-w-editorial flex-col justify-between gap-2 sm:gap-4 px-5 sm:px-8 lg:px-12 pt-16 sm:pt-18 pb-4 sm:pb-6">
+          <div className="relative z-10 mx-auto flex h-full w-full max-w-editorial flex-col justify-between gap-2 sm:gap-3.5 px-5 sm:px-8 lg:px-12 pt-20 sm:pt-24 pb-4 sm:pb-5">
             {/* Top Crisp Header */}
             <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-2 shrink-0">
               <h2 className="joy-display-lg text-joy-white">
@@ -134,8 +134,8 @@ export function DeadlinesSection() {
                   "translate3d(0, var(--d-card-y, 2.2rem), 0) scale(var(--d-card-s, 0.94))",
               }}
             >
-              <div className="mx-auto w-full max-w-4xl rounded-3xl border border-joy-night-line bg-joy-night-card p-4 sm:p-6 shadow-editorial-dark space-y-3 sm:space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-joy-night-line">
+              <div className="mx-auto w-full max-w-4xl rounded-3xl border border-joy-night-line bg-joy-night-card p-4 sm:p-5 shadow-editorial-dark space-y-2.5 sm:space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 border-b border-joy-night-line">
                   <div>
                     <h3 className="font-heading text-sm sm:text-base font-bold text-joy-white">
                       Morning Focus Queue
@@ -174,7 +174,7 @@ export function DeadlinesSection() {
                   </div>
                 </div>
 
-                <div className="space-y-2 sm:space-y-2.5">
+                <div className="space-y-2">
                   {visibleTasks.map((task) => {
                     const isDone = doneIds.includes(task.id)
                     const badgeClass = isDone
@@ -188,7 +188,7 @@ export function DeadlinesSection() {
                     return (
                       <div
                         key={task.id}
-                        className={`rounded-2xl border p-2.5 sm:p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 transition-colors ${
+                        className={`rounded-2xl border p-2.5 sm:p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 transition-colors ${
                           isDone
                             ? "border-joy-emerald/30 bg-joy-emerald/8"
                             : "border-joy-night-line bg-joy-night/70"

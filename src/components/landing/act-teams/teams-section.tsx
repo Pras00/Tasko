@@ -96,7 +96,7 @@ export function TeamsSection() {
       className="relative z-30 runway-teams bg-joy-white text-joy-ink"
     >
       <div className="sticky top-0 h-svh w-full overflow-hidden">
-        <div className="mx-auto flex h-full w-full max-w-editorial flex-col justify-between gap-4 px-5 sm:px-8 lg:px-12 pt-16 sm:pt-18 pb-5 sm:pb-6">
+        <div className="mx-auto flex h-full w-full max-w-editorial flex-col justify-between gap-3 sm:gap-4 px-5 sm:px-8 lg:px-12 pt-20 sm:pt-24 pb-6 sm:pb-10">
           {/* Header */}
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-2 shrink-0">
             <h2 className="joy-display-lg text-joy-ink">
@@ -118,7 +118,7 @@ export function TeamsSection() {
                   type="button"
                   onClick={() => jumpToChapterProgress(item.targetProgress)}
                   style={ROW_OPACITY_VARS[idx]}
-                  className="relative w-full text-left py-3 sm:py-4 transition-opacity cursor-pointer block"
+                  className="relative w-full text-left py-2.5 sm:py-3 transition-opacity cursor-pointer block"
                 >
                   <div className="flex items-center gap-3">
                     <span
@@ -144,10 +144,10 @@ export function TeamsSection() {
             </div>
 
             {/* Right 7 Cols: Physical Vibrant Card Stack Peel (4 Full-Color Cards Stacking on Scroll) */}
-            <div className="lg:col-span-7 relative h-72 sm:h-96 lg:h-full max-h-112 w-full">
+            <div className="lg:col-span-7 relative h-72 sm:h-96 lg:h-full max-h-96 w-full">
               {/* Card 01: Vivid Coral — Dedicated Workspaces */}
               <div
-                className="absolute inset-0 overflow-hidden rounded-3xl bg-joy-coral text-joy-white p-4 sm:p-8 shadow-tactile-float flex flex-col justify-between gap-2 sm:gap-4 will-change-transform"
+                className="absolute inset-0 overflow-hidden rounded-3xl bg-joy-coral text-joy-white p-4 sm:p-6 shadow-tactile-float flex flex-col justify-between gap-2 sm:gap-3 will-change-transform"
                 style={{
                   transform:
                     "translate3d(0, var(--s0-y, 0px), 0) scale(var(--s0-s, 1)) rotate(var(--s0-r, 0deg))",
@@ -160,7 +160,7 @@ export function TeamsSection() {
                   </span>
                 </div>
 
-                <div className="space-y-2 sm:space-y-3">
+                <div className="space-y-2 sm:space-y-2.5">
                   {[
                     { name: "Spring Product Launch", members: "6 teammates", pct: 82 },
                     { name: "Studio Client Projects", members: "4 teammates", pct: 64 },
@@ -168,7 +168,7 @@ export function TeamsSection() {
                   ].map((proj) => (
                     <div
                       key={proj.name}
-                      className="rounded-2xl bg-joy-white/15 p-2.5 sm:p-3.5 space-y-1 sm:space-y-2 backdrop-blur-xs"
+                      className="rounded-2xl bg-joy-white/15 p-2.5 sm:p-3 space-y-1 sm:space-y-1.5 backdrop-blur-xs"
                     >
                       <div className="flex items-center justify-between text-xs sm:text-sm font-bold">
                         <span>{proj.name}</span>
@@ -188,10 +188,10 @@ export function TeamsSection() {
 
               {/* Card 02: Fresh Cobalt — Team Roles */}
               <div
-                className="absolute inset-0 overflow-hidden rounded-3xl bg-joy-cobalt text-joy-white p-4 sm:p-8 shadow-tactile-float flex flex-col justify-between gap-2 sm:gap-4 will-change-transform"
+                className="absolute inset-0 overflow-hidden rounded-3xl bg-joy-cobalt text-joy-white p-4 sm:p-6 shadow-tactile-float flex flex-col justify-between gap-2 sm:gap-3 will-change-transform"
                 style={{
                   transform:
-                    "translate3d(0, calc(var(--s1-y, 115%) + var(--s1-shift, 0px)), 0) scale(var(--s1-s, 1)) rotate(var(--s1-r, 4deg))",
+                    "translate3d(0, calc(var(--s1-y, 114%) + var(--s1-shift, 0px)), 0) scale(var(--s1-s, 1)) rotate(var(--s1-r, 1.5deg))",
                 }}
               >
                 <div className="flex items-center justify-between text-xs font-semibold opacity-90">
@@ -225,10 +225,10 @@ export function TeamsSection() {
 
               {/* Card 03: Bright Marigold — Single Owner Per Task */}
               <div
-                className="absolute inset-0 overflow-hidden rounded-3xl bg-joy-marigold text-joy-ink p-4 sm:p-8 shadow-tactile-float flex flex-col justify-between gap-2 sm:gap-4 will-change-transform"
+                className="absolute inset-0 overflow-hidden rounded-3xl bg-joy-marigold text-joy-ink p-4 sm:p-6 shadow-tactile-float flex flex-col justify-between gap-2 sm:gap-3 will-change-transform"
                 style={{
                   transform:
-                    "translate3d(0, calc(var(--s2-y, 115%) + var(--s2-shift, 0px)), 0) scale(var(--s2-s, 1)) rotate(var(--s2-r, -4deg))",
+                    "translate3d(0, calc(var(--s2-y, 150%) + var(--s2-shift, 0px)), 0) scale(var(--s2-s, 1)) rotate(var(--s2-r, -1.5deg))",
                 }}
               >
                 <div className="flex items-center justify-between text-xs font-bold opacity-85">
@@ -257,10 +257,10 @@ export function TeamsSection() {
 
               {/* Card 04: Vivid Emerald — Automatic Activity Trail */}
               <div
-                className="absolute inset-0 overflow-hidden rounded-3xl bg-joy-emerald text-joy-white p-4 sm:p-8 shadow-tactile-float flex flex-col justify-between gap-2 sm:gap-4 will-change-transform"
+                className="absolute inset-0 overflow-hidden rounded-3xl bg-joy-emerald text-joy-white p-4 sm:p-6 shadow-tactile-float flex flex-col justify-between gap-2 sm:gap-3 will-change-transform"
                 style={{
                   transform:
-                    "translate3d(0, var(--s3-y, 115%), 0) rotate(var(--s3-r, 3.5deg))",
+                    "translate3d(0, var(--s3-y, 150%), 0) rotate(var(--s3-r, 1.5deg))",
                 }}
               >
                 <div className="flex items-center justify-between text-xs font-semibold opacity-95">

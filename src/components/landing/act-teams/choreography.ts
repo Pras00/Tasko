@@ -23,17 +23,19 @@ export function teamsChoreography(p: number): StageVars {
   const c0Rot = -t1 * 1.5 - t2 * 1.2
 
   const c1Scale = 1 - t2 * 0.05 - t3 * 0.04
-  const c1Y = lerp(115, 0, t1)
+  const c1Y = lerp(114, 0, t1)
   const c1Shift = -t2 * 12 - t3 * 10
-  const c1Rot = lerp(4, 0, t1) + t2 * 1.4
+  const c1Rot = lerp(1.5, 0, t1) + t2 * 1.4
 
+  // Single Next-Card Teaser: Card 2 stays hidden (150%) until Card 1 rises, then glides to 114% teaser
   const c2Scale = 1 - t3 * 0.05
-  const c2Y = lerp(115, 0, t2)
+  const c2Y = lerp(150, 114, t1) - lerp(0, 114, t2)
   const c2Shift = -t3 * 12
-  const c2Rot = lerp(-4, 0, t2) - t3 * 1.4
+  const c2Rot = lerp(-1.5, 0, t2) - t3 * 1.4
 
-  const c3Y = lerp(115, 0, t3)
-  const c3Rot = lerp(3.5, 0, t3)
+  // Card 3 stays hidden (150%) until Card 2 rises, then glides to 114% teaser
+  const c3Y = lerp(150, 114, t2) - lerp(0, 114, t3)
+  const c3Rot = lerp(1.5, 0, t3)
 
   // Active row emphasis on left side (1 when active, 0.35 when resting)
   const a0 = 1 - t1
