@@ -72,13 +72,13 @@ export default function RootLayout({
         <SessionProvider>
           <ThemeProvider
             attribute="class"
-            defaultTheme="system"
-            enableSystem
+            defaultTheme="light"
+            enableSystem={false}
             disableTransitionOnChange={false}
           >
             <TooltipProvider>
               {children}
-              <Toaster richColors position="top-right" />
+              <Toaster position="bottom-right" />
             </TooltipProvider>
           </ThemeProvider>
         </SessionProvider>

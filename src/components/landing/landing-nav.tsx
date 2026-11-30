@@ -5,6 +5,7 @@ import Link from "next/link"
 import { useSession } from "next-auth/react"
 import { ArrowUpRight } from "lucide-react"
 import { TaskoMark } from "@/components/logo"
+import { UserNav } from "@/components/layout/user-nav"
 import {
   scrollToChapter,
   stopCalmTour,
@@ -125,13 +126,16 @@ export function LandingNav() {
             </button>
 
             {session?.user ? (
-              <Link
-                href="/dashboard"
-                className="inline-flex items-center gap-1.5 rounded-full bg-joy-coral hover:bg-joy-coral-hover text-joy-white px-4 py-2 font-semibold transition-colors"
-              >
-                <span>Open board</span>
-                <ArrowUpRight className="w-3.5 h-3.5" />
-              </Link>
+              <div className="flex items-center gap-2.5">
+                <Link
+                  href="/dashboard"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-joy-coral hover:bg-joy-coral-hover text-joy-white px-4 py-2 font-semibold transition-colors"
+                >
+                  <span>Open board</span>
+                  <ArrowUpRight className="w-3.5 h-3.5" />
+                </Link>
+                <UserNav surface={isDark ? "dark" : "light"} />
+              </div>
             ) : (
               <>
                 <Link

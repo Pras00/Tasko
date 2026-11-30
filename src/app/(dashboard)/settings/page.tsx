@@ -48,7 +48,7 @@ export default async function SettingsPage() {
               Appearance
             </h2>
             <p className="text-sm text-muted-foreground">
-              Choose Light, Dark, or follow your system preference.
+              Switch between Light and Dark mode.
             </p>
           </div>
           <ThemeSelector />

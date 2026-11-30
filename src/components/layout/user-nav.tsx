@@ -25,7 +25,11 @@ import { toast } from "sonner"
 import { EditProfileDialog } from "@/components/settings/edit-profile-dialog"
 import { getInitials } from "@/lib/utils"
 
-export function UserNav() {
+interface UserNavProps {
+  surface?: "auto" | "light" | "dark"
+}
+
+export function UserNav({ surface = "auto" }: UserNavProps = {}) {
   const { data: session } = useSession()
   const router = useRouter()
   const [isLoggingOut, setIsLoggingOut] = React.useState(false)
@@ -39,11 +43,9 @@ export function UserNav() {
   const handleSignOut = async () => {
     try {
       setIsLoggingOut(true)
-      toast.loading("Signing out...", { id: "signout-toast" })
       await signOut({ callbackUrl: "/login" })
-      toast.success("Signed out cleanly", { id: "signout-toast" })
     } catch {
-      toast.error("Failed to sign out", { id: "signout-toast" })
+      toast.error("Failed to sign out")
       setIsLoggingOut(false)
     }
   }
@@ -54,7 +56,13 @@ export function UserNav() {
         render={
           <Button
             variant="ghost"
-            className="relative h-9 w-9 rounded-full p-0 ring-2 ring-border hover:ring-joy-coral/50 transition-all cursor-pointer"
+            className={`relative h-9 w-9 rounded-full p-0 ring-2 transition-all cursor-pointer ${
+              surface === "dark"
+                ? "ring-joy-white/30 hover:ring-joy-coral"
+                : surface === "light"
+                  ? "ring-joy-ink/15 hover:ring-joy-coral"
+                  : "ring-border hover:ring-joy-coral/50"
+            }`}
             title="Account menu"
           />
         }

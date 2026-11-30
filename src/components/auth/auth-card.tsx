@@ -64,7 +64,6 @@ export function AuthCard({ initialMode = "login" }: AuthCardProps) {
   const fillDemoCredentials = () => {
     setEmail("demo@tasko.dev")
     setPassword("password123")
-    toast.info("Demo credentials loaded (demo@tasko.dev)")
   }
 
   const handleGoogleLogin = () => {
@@ -94,7 +93,6 @@ export function AuthCard({ initialMode = "login" }: AuthCardProps) {
             "Invalid credentials. Please verify your email and password."
           )
         } else {
-          toast.success("Welcome back to Tasko")
           router.push(callbackUrl)
           router.refresh()
         }

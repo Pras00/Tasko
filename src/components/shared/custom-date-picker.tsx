@@ -223,9 +223,9 @@ export function CustomDatePicker({
       </div>
 
       {open && (
-        <div className="absolute right-0 bottom-full mb-2 z-50 w-72 rounded-3xl border border-border bg-popover p-4 shadow-2xl space-y-3 animate-in fade-in-0 zoom-in-95 duration-150">
-          {/* Quick-Pick Shortcuts */}
-          <div className="grid grid-cols-4 gap-1">
+        <div className="absolute right-0 bottom-full mb-2 z-50 w-68 sm:w-72 rounded-3xl border border-border bg-popover p-3.5 sm:p-4 shadow-2xl space-y-3 animate-in fade-in-0 zoom-in-95 duration-150">
+          {/* Quick-Pick Shortcuts (2x2 clean pills — zero truncation on mobile) */}
+          <div className="grid grid-cols-2 gap-1.5">
             {quickPicks.map((qp) => {
               const active = value === qp.iso
               return (
@@ -234,7 +234,7 @@ export function CustomDatePicker({
                   type="button"
                   onClick={() => pickDate(qp.iso)}
                   className={cn(
-                    "rounded-full py-1 px-1.5 text-2xs font-semibold transition-colors cursor-pointer truncate",
+                    "rounded-full py-1.5 px-2.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap",
                     active
                       ? "bg-joy-coral text-joy-white"
                       : "bg-muted text-muted-foreground hover:text-foreground hover:bg-accent"

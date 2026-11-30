@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import Link from "next/link"
+import { useSession } from "next-auth/react"
 import { ArrowUpRight } from "lucide-react"
 import { TaskoMark } from "@/components/logo"
 import { useStage } from "@/hooks/use-stage"
@@ -10,7 +11,9 @@ import { scrollToChapter } from "@/lib/scroll/engine"
 const staticCloseChoreography = () => ({})
 
 export function CloseSection() {
+  const { data: session } = useSession()
   const sectionRef = React.useRef<HTMLElement>(null)
+  const isLoggedIn = Boolean(session?.user)
 
   useStage(sectionRef, staticCloseChoreography, {
     id: "start",
@@ -40,19 +43,39 @@ export function CloseSection() {
             </p>
 
             <div className="flex flex-wrap gap-3">
-              <Link
-                href="/register"
-                className="inline-flex items-center justify-center gap-2 rounded-full bg-joy-coral hover:bg-joy-coral-hover text-joy-white px-7 py-3.5 text-sm font-bold transition-colors"
-              >
-                <span>Start your free board</span>
-                <ArrowUpRight className="w-4 h-4" />
-              </Link>
-              <Link
-                href="/login"
-                className="inline-flex items-center justify-center gap-2 rounded-full border border-joy-ink/20 hover:border-joy-ink text-joy-ink px-6 py-3.5 text-sm font-semibold transition-colors"
-              >
-                <span>Try instant demo</span>
-              </Link>
+              {isLoggedIn ? (
+                <>
+                  <Link
+                    href="/dashboard"
+                    className="inline-flex items-center justify-center gap-2 rounded-full bg-joy-coral hover:bg-joy-coral-hover text-joy-white px-7 py-3.5 text-sm font-bold transition-colors"
+                  >
+                    <span>Go to your board</span>
+                    <ArrowUpRight className="w-4 h-4" />
+                  </Link>
+                  <Link
+                    href="/projects"
+                    className="inline-flex items-center justify-center gap-2 rounded-full border border-joy-ink/20 hover:border-joy-ink text-joy-ink px-6 py-3.5 text-sm font-semibold transition-colors"
+                  >
+                    <span>View projects</span>
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <Link
+                    href="/register"
+                    className="inline-flex items-center justify-center gap-2 rounded-full bg-joy-coral hover:bg-joy-coral-hover text-joy-white px-7 py-3.5 text-sm font-bold transition-colors"
+                  >
+                    <span>Start your free board</span>
+                    <ArrowUpRight className="w-4 h-4" />
+                  </Link>
+                  <Link
+                    href="/login"
+                    className="inline-flex items-center justify-center gap-2 rounded-full border border-joy-ink/20 hover:border-joy-ink text-joy-ink px-6 py-3.5 text-sm font-semibold transition-colors"
+                  >
+                    <span>Try instant demo</span>
+                  </Link>
+                </>
+              )}
             </div>
           </div>
         </div>

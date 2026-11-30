@@ -149,18 +149,18 @@ export function EditTaskDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg rounded-3xl p-6 overflow-visible">
-        <form onSubmit={handleUpdate} className="space-y-5">
+      <DialogContent className="sm:max-w-lg rounded-3xl p-5 sm:p-6 overflow-visible">
+        <form onSubmit={handleUpdate} className="space-y-4 sm:space-y-5">
           <DialogHeader>
-            <DialogTitle className="font-heading text-2xl font-bold tracking-tight">
+            <DialogTitle className="font-heading text-xl sm:text-2xl font-bold tracking-tight">
               Edit task<span className="text-joy-coral">.</span>
             </DialogTitle>
-            <DialogDescription className="text-sm">
+            <DialogDescription className="text-xs sm:text-sm">
               Update task details, stage, priority, owner, or due date.
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-4">
+          <div className="space-y-3.5 sm:space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="edit-title" className="text-sm font-semibold">
                 Task title
@@ -170,7 +170,7 @@ export function EditTaskDialog({
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 required
-                className="h-11 rounded-xl text-sm"
+                className="h-10 sm:h-11 rounded-xl text-sm"
                 maxLength={200}
               />
             </div>
@@ -183,12 +183,12 @@ export function EditTaskDialog({
                 id="edit-desc"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="flex min-h-22 w-full rounded-xl border border-input bg-background px-3.5 py-2.5 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-joy-coral/25 focus-visible:border-joy-coral transition-all"
+                className="flex min-h-16 sm:min-h-22 w-full rounded-xl border border-input bg-background px-3.5 py-2.5 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-joy-coral/25 focus-visible:border-joy-coral transition-all"
                 maxLength={2000}
               />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label className="text-sm font-semibold">Stage</Label>
                 <CustomSelect
@@ -205,13 +205,14 @@ export function EditTaskDialog({
                   value={priority}
                   onChange={setPriority}
                   options={priorityOptions}
+                  align="right"
                   ariaLabel="Task priority"
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              <div className="space-y-1.5">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5 min-w-0">
                 <Label className="text-sm font-semibold">Assignee</Label>
                 <CustomSelect
                   value={assigneeId}
@@ -221,12 +222,12 @@ export function EditTaskDialog({
                 />
               </div>
 
-              <div className="space-y-1.5">
+              <div className="space-y-1.5 min-w-0">
                 <Label className="text-sm font-semibold">Due date</Label>
                 <CustomDatePicker
                   value={deadline}
                   onChange={setDeadline}
-                  placeholder="Pick a due date"
+                  placeholder="Pick a date"
                   ariaLabel="Task due date"
                 />
               </div>

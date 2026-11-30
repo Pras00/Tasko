@@ -264,7 +264,7 @@ export default async function DashboardPage() {
                 </div>
                 <Link
                   href="/projects"
-                  className="inline-flex items-center gap-1 text-sm font-semibold text-muted-foreground hover:text-joy-coral transition-colors"
+                  className="inline-flex items-center gap-1 text-sm font-semibold text-muted-foreground hover:text-joy-coral transition-colors whitespace-nowrap shrink-0"
                 >
                   <span>View all</span>
                   <ArrowRight className="w-4 h-4" />

@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import Link from "next/link"
+import { useSession } from "next-auth/react"
 import { ArrowDown, ArrowUpRight, Check } from "lucide-react"
 import { useStage } from "@/hooks/use-stage"
 import { scrollToChapter } from "@/lib/scroll/engine"
@@ -63,8 +64,10 @@ const VIBRANT_CARDS = [
 ] as const
 
 export function HeroSection() {
+  const { data: session } = useSession()
   const sectionRef = React.useRef<HTMLElement>(null)
   const [doneIds, setDoneIds] = React.useState<string[]>(["v-emerald"])
+  const isLoggedIn = Boolean(session?.user)
 
   useStage(sectionRef, heroChoreography, {
     id: "overview",
@@ -197,19 +200,39 @@ export function HeroSection() {
             </p>
 
             <div className="flex flex-wrap items-center gap-3 shrink-0">
-              <Link
-                href="/register"
-                className="inline-flex items-center gap-2 rounded-full bg-joy-coral hover:bg-joy-coral-hover text-joy-white px-5 py-2.5 text-xs sm:text-sm font-semibold transition-colors"
-              >
-                <span>Start your free board</span>
-                <ArrowUpRight className="w-4 h-4" />
-              </Link>
-              <Link
-                href="/login"
-                className="inline-flex items-center gap-2 rounded-full border border-joy-ink/20 hover:border-joy-ink text-joy-ink px-4 py-2.5 text-xs sm:text-sm font-semibold transition-colors"
-              >
-                <span>Try instant demo</span>
-              </Link>
+              {isLoggedIn ? (
+                <>
+                  <Link
+                    href="/dashboard"
+                    className="inline-flex items-center gap-2 rounded-full bg-joy-coral hover:bg-joy-coral-hover text-joy-white px-5 py-2.5 text-xs sm:text-sm font-semibold transition-colors"
+                  >
+                    <span>Go to your board</span>
+                    <ArrowUpRight className="w-4 h-4" />
+                  </Link>
+                  <Link
+                    href="/projects"
+                    className="inline-flex items-center gap-2 rounded-full border border-joy-ink/20 hover:border-joy-ink text-joy-ink px-4 py-2.5 text-xs sm:text-sm font-semibold transition-colors"
+                  >
+                    <span>View projects</span>
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <Link
+                    href="/register"
+                    className="inline-flex items-center gap-2 rounded-full bg-joy-coral hover:bg-joy-coral-hover text-joy-white px-5 py-2.5 text-xs sm:text-sm font-semibold transition-colors"
+                  >
+                    <span>Start your free board</span>
+                    <ArrowUpRight className="w-4 h-4" />
+                  </Link>
+                  <Link
+                    href="/login"
+                    className="inline-flex items-center gap-2 rounded-full border border-joy-ink/20 hover:border-joy-ink text-joy-ink px-4 py-2.5 text-xs sm:text-sm font-semibold transition-colors"
+                  >
+                    <span>Try instant demo</span>
+                  </Link>
+                </>
+              )}
               <button
                 type="button"
                 onClick={() => scrollToChapter("workflow")}

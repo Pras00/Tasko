@@ -60,7 +60,7 @@ export function Sidebar({
       {/* Brand Header */}
       <div className="flex items-center justify-between px-2 py-2.5 mb-5">
         <Link
-          href="/dashboard"
+          href="/"
           onClick={onNavigate}
           className="inline-flex items-center transition-opacity hover:opacity-90"
         >

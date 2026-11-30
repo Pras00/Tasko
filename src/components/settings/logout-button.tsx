@@ -12,11 +12,9 @@ export function LogoutButton() {
   const handleLogout = async () => {
     try {
       setLoading(true)
-      toast.loading("Signing out...", { id: "settings-signout" })
       await signOut({ callbackUrl: "/login" })
-      toast.success("Signed out cleanly", { id: "settings-signout" })
     } catch {
-      toast.error("Failed to sign out", { id: "settings-signout" })
+      toast.error("Failed to sign out")
       setLoading(false)
     }
   }
